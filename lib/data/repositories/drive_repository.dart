@@ -191,15 +191,19 @@ class DriveRepository {
     if (size == 0) {
       throw Exception('File kosong (0 byte) tidak bisa diupload');
     }
-    await _tdlib.send({
-      '@type': 'sendMessage',
-      'chat_id': chatId,
-      'input_message_content': {
-        '@type': 'inputMessageDocument',
-        'document': {'@type': 'inputFileLocal', 'path': trimmed},
-        'disable_content_type_detection': false,
-      },
-    });
+    try {
+      await _tdlib.send({
+        '@type': 'sendMessage',
+        'chat_id': chatId,
+        'input_message_content': {
+          '@type': 'inputMessageDocument',
+          'document': {'@type': 'inputFileLocal', 'path': trimmed},
+          'disable_content_type_detection': false,
+        },
+      });
+    } catch (e) {
+      throw Exception('$e [path=$trimmed, size=$size]');
+    }
     final fileName = trimmed.split(RegExp(r'[/\\]')).last;
     await _db.logActivity(
       ActivityEvent(
