@@ -209,6 +209,17 @@ class _DriveShellState extends ConsumerState<DriveShell> {
     return (saved.isNotEmpty ? saved.first : refreshed.first).chatId;
   }
 
+  Future<String> _copyToAppCache(String sourcePath, String fileName) async {
+    final tmpDir = await getTemporaryDirectory();
+    final safeName = fileName.replaceAll(RegExp(r'[^\w\.\-]'), '_');
+    final destPath = p.join(
+      tmpDir.path,
+      'upload_${DateTime.now().millisecondsSinceEpoch}_$safeName',
+    );
+    await File(sourcePath).copy(destPath);
+    return destPath;
+  }
+
   Future<void> _handleCameraUpload(List<DriveFolder> folders) async {
     if (widget.onCameraTap != null) {
       widget.onCameraTap!();
@@ -226,7 +237,8 @@ class _DriveShellState extends ConsumerState<DriveShell> {
         return;
       }
       _showMessage('Mengupload foto...');
-      await backend.driveRepository.uploadFile(chatId, photo.path);
+      final cachedPath = await _copyToAppCache(photo.path, photo.name);
+      await backend.driveRepository.uploadFile(chatId, cachedPath);
       await Future.delayed(const Duration(seconds: 2));
       await _syncAll(showFeedback: false);
       _showMessage('Foto berhasil dikirim ke Telegram');
@@ -261,19 +273,19 @@ class _DriveShellState extends ConsumerState<DriveShell> {
           final res = await FilePicker.platform.pickFiles(withData: true);
           final picked = res?.files.singleOrNull;
           if (picked == null) return;
-          String? uploadPath = picked.path;
-          if (uploadPath == null ||
-              uploadPath.trim().isEmpty ||
-              !File(uploadPath).existsSync()) {
-            final bytes = picked.bytes;
-            if (bytes == null) {
-              _showMessage('File tidak dapat dibaca oleh aplikasi');
-              return;
-            }
-            final tmpDir = await getTemporaryDirectory();
-            final tmpFile = File(p.join(tmpDir.path, picked.name));
-            await tmpFile.writeAsBytes(bytes, flush: true);
-            uploadPath = tmpFile.path;
+          final tmpDir = await getTemporaryDirectory();
+          final safeName = picked.name.replaceAll(RegExp(r'[^\w\.\-]'), '_');
+          final destPath = p.join(
+            tmpDir.path,
+            'upload_${DateTime.now().millisecondsSinceEpoch}_$safeName',
+          );
+          if (picked.bytes != null) {
+            await File(destPath).writeAsBytes(picked.bytes!, flush: true);
+          } else if (picked.path != null && File(picked.path!).existsSync()) {
+            await File(picked.path!).copy(destPath);
+          } else {
+            _showMessage('File tidak dapat dibaca oleh aplikasi');
+            return;
           }
           final chatId = await _resolveTargetChatId(folders);
           if (chatId == null) {
@@ -281,7 +293,7 @@ class _DriveShellState extends ConsumerState<DriveShell> {
             return;
           }
           _showMessage('Mengupload file ke Telegram...');
-          await backend.driveRepository.uploadFile(chatId, uploadPath);
+          await backend.driveRepository.uploadFile(chatId, destPath);
           await Future.delayed(const Duration(seconds: 2));
           await _syncAll(showFeedback: false);
           _showMessage('File berhasil dikirim ke Telegram');
@@ -295,7 +307,8 @@ class _DriveShellState extends ConsumerState<DriveShell> {
             return;
           }
           _showMessage('Mengupload media ke Telegram...');
-          await backend.driveRepository.uploadFile(chatId, media.path);
+          final cachedPath = await _copyToAppCache(media.path, media.name);
+          await backend.driveRepository.uploadFile(chatId, cachedPath);
           await Future.delayed(const Duration(seconds: 2));
           await _syncAll(showFeedback: false);
           _showMessage('Media berhasil dikirim ke Telegram');

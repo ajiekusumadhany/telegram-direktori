@@ -187,6 +187,10 @@ class DriveRepository {
     if (trimmed.isEmpty || !await _fileExists(trimmed)) {
       throw Exception('File lokal tidak ditemukan atau tidak bisa dibaca');
     }
+    final size = await File(trimmed).length();
+    if (size == 0) {
+      throw Exception('File kosong (0 byte) tidak bisa diupload');
+    }
     await _tdlib.send({
       '@type': 'sendMessage',
       'chat_id': chatId,
