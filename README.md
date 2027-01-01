@@ -4,7 +4,7 @@
   <img src="logo.png" alt="Telegram Drive Logo" width="84" />
   <h1>Telegram Drive</h1>
   <p>
-    <strong>Jadikan akun Telegram Anda sebagai cloud drive pribadi bergaya Material 3 tanpa batas penyimpanan.</strong>
+    <strong>Jadikan akun Telegram Anda sebagai cloud drive pribadi tanpa batas penyimpanan.</strong>
   </p>
 
   <p>
