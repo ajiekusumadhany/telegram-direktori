@@ -157,9 +157,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         color: DriveTheme.searchPillColor,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Text(
-                        'Get your API ID & API Hash at my.telegram.org → API development tools.',
-                        style: TextStyle(fontSize: 13, color: DriveTheme.textSecondary),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Cara cepat dapat API ID & API Hash (gratis, 1 menit):',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: DriveTheme.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            '1. Buka my.telegram.org & login dengan nomor Telegram Anda.\n'
+                            '2. Pilih "API development tools" lalu buat aplikasi baru.\n'
+                            '3. Salin App api_id & App api_hash ke kolom di bawah.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              color: DriveTheme.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),

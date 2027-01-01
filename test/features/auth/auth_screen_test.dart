@@ -7,6 +7,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AuthScreen.forTest()));
     await tester.enterText(find.byKey(const Key('api_id_field')), 'abc');
     await tester.enterText(find.byKey(const Key('api_hash_field')), '');
+    await tester.ensureVisible(find.byKey(const Key('submit_creds_button')));
     await tester.tap(find.byKey(const Key('submit_creds_button')));
     await tester.pump();
 

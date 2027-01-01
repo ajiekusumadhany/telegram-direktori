@@ -36,8 +36,18 @@ class AuthRepository {
   Stream<AuthStep> get authState => _stepController.stream;
   AuthStep get currentStep => _currentStep;
 
+  static const int _envApiId = int.fromEnvironment('TELEGRAM_API_ID');
+  static const String _envApiHash = String.fromEnvironment('TELEGRAM_API_HASH');
+
   Future<void> initialize() async {
-    final creds = await _credsStore.loadCredentials();
+    var creds = await _credsStore.loadCredentials();
+    if (creds == null && _envApiId > 0 && _envApiHash.isNotEmpty) {
+      creds = const TelegramCredentials(
+        apiId: _envApiId,
+        apiHash: _envApiHash,
+      );
+      await _credsStore.saveCredentials(creds);
+    }
     if (creds == null) {
       _emit(AuthStep.needsApiCredentials);
       return;
