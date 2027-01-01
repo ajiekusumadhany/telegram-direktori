@@ -346,6 +346,11 @@ class _DriveShellState extends ConsumerState<DriveShell> {
           await backend.driveRepository.downloadFile(file);
           ref.read(driveRefreshTickProvider.notifier).state++;
           break;
+        case FileAction.removeOffline:
+          await backend.driveRepository.removeOffline(file);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+          _showMessage('Dihapus dari penyimpanan offline');
+          break;
         case FileAction.toggleStar:
           await backend.driveRepository.toggleStar(file);
           ref.read(driveRefreshTickProvider.notifier).state++;
@@ -705,6 +710,8 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                         .where((f) => f.transferStatus != TransferStatus.none)
                         .toList(),
                     onRetry: (f) => widget.backend?.driveRepository.downloadFile(f),
+                    onFileAction: _handleFileAction,
+                    onOpenFile: _openPreview,
                   ),
                   FilesTab(
                     folders: folders,

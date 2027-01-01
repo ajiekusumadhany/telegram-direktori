@@ -269,6 +269,40 @@ class DriveRepository {
     );
   }
 
+  Future<void> removeOffline(DriveFile file) async {
+    final path = file.localPath;
+    if (path != null && path.isNotEmpty) {
+      final f = File(path);
+      if (await f.exists()) {
+        await f.delete();
+      }
+    }
+    if (file.tdFileId > 0) {
+      try {
+        await _tdlib.send({
+          '@type': 'deleteFile',
+          'file_id': file.tdFileId,
+        });
+      } catch (_) {}
+    }
+    await _db.updateLocalPath(
+      file.chatId,
+      file.messageId,
+      null,
+      TransferStatus.none,
+      progress: 0.0,
+    );
+    await _db.logActivity(
+      ActivityEvent(
+        chatId: file.chatId,
+        messageId: file.messageId,
+        fileName: file.displayName,
+        action: 'You removed offline',
+        timestamp: DateTime.now(),
+      ),
+    );
+  }
+
   Future<void> toggleStar(DriveFile file) async {
     final next = !file.isStarred;
     await _db.setStarred(file.chatId, file.messageId, next);

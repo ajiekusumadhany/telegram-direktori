@@ -2,22 +2,29 @@ import 'package:flutter/material.dart';
 import '../../core/models/drive_file.dart';
 import '../../core/theme/drive_theme.dart';
 import '../preview/file_preview_screen.dart';
+import '../widgets/file_actions_sheet.dart';
 import '../widgets/file_list_tile.dart';
 
 class OfflineTab extends StatelessWidget {
   final List<DriveFile> files;
   final void Function(DriveFile file)? onRetry;
+  final void Function(DriveFile file, FileAction action)? onFileAction;
+  final void Function(DriveFile file)? onOpenFile;
 
   const OfflineTab({
     super.key,
     required this.files,
     this.onRetry,
+    this.onFileAction,
+    this.onOpenFile,
   });
 
   const factory OfflineTab.forTest({
     Key? key,
     required List<DriveFile> files,
     void Function(DriveFile file)? onRetry,
+    void Function(DriveFile file, FileAction action)? onFileAction,
+    void Function(DriveFile file)? onOpenFile,
   }) = OfflineTab;
 
   @override
@@ -74,9 +81,21 @@ class OfflineTab extends StatelessWidget {
         return FileListTile(
           file: f,
           subtitleOverride: 'Tersedia offline',
-          onTap: () => Navigator.of(ctx).push(
-            MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
-          ),
+          onTap: () {
+            if (onOpenFile != null) {
+              onOpenFile!(f);
+            } else {
+              Navigator.of(ctx).push(
+                MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
+              );
+            }
+          },
+          onMoreTap: () async {
+            final action = await FileActionsSheet.show(ctx, f);
+            if (action != null) {
+              onFileAction?.call(f, action);
+            }
+          },
         );
       },
     );

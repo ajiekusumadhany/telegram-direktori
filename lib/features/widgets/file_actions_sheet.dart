@@ -2,7 +2,16 @@ import 'package:flutter/material.dart';
 import '../../core/models/drive_file.dart';
 import 'file_list_tile.dart';
 
-enum FileAction { open, downloadOffline, toggleStar, share, rename, move, delete }
+enum FileAction {
+  open,
+  downloadOffline,
+  removeOffline,
+  toggleStar,
+  share,
+  rename,
+  move,
+  delete,
+}
 
 class FileActionsSheet extends StatelessWidget {
   final DriveFile file;
@@ -55,10 +64,14 @@ class FileActionsSheet extends StatelessWidget {
             ),
             title: Text(
               file.isOfflineAvailable
-                  ? 'Tersedia offline'
+                  ? 'Hapus dari offline'
                   : 'Unduh untuk offline',
             ),
-            onTap: () => onAction(FileAction.downloadOffline),
+            onTap: () => onAction(
+              file.isOfflineAvailable
+                  ? FileAction.removeOffline
+                  : FileAction.downloadOffline,
+            ),
           ),
           ListTile(
             leading: Icon(file.isStarred ? Icons.star : Icons.star_border),
