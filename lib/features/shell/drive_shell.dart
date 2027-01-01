@@ -48,6 +48,7 @@ class DriveShell extends ConsumerStatefulWidget {
 
 class _DriveShellState extends ConsumerState<DriveShell> {
   int _selectedTab = 0;
+  int? _activeFolderChatId;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   String? _userName;
   String? _userHandle;
@@ -195,6 +196,9 @@ class _DriveShellState extends ConsumerState<DriveShell> {
   }
 
   Future<int?> _resolveTargetChatId(List<DriveFolder> folders) async {
+    if (_selectedTab == 3 && _activeFolderChatId != null) {
+      return _activeFolderChatId;
+    }
     if (folders.isNotEmpty) {
       final saved = folders.where((f) => f.isSavedMessages).toList();
       return (saved.isNotEmpty ? saved.first : folders.first).chatId;
@@ -209,13 +213,18 @@ class _DriveShellState extends ConsumerState<DriveShell> {
     return (saved.isNotEmpty ? saved.first : refreshed.first).chatId;
   }
 
-  Future<String> _copyToAppCache(String sourcePath, String fileName) async {
+  Future<String> _createExactStagingPath(String fileName) async {
     final tmpDir = await getTemporaryDirectory();
-    final safeName = fileName.replaceAll(RegExp(r'[^\w\.\-]'), '_');
-    final destPath = p.join(
-      tmpDir.path,
-      'upload_${DateTime.now().millisecondsSinceEpoch}_$safeName',
+    final batchDir = Directory(
+      p.join(tmpDir.path, 'upload_${DateTime.now().millisecondsSinceEpoch}'),
     );
+    await batchDir.create(recursive: true);
+    final baseName = p.basename(fileName).trim();
+    return p.join(batchDir.path, baseName.isEmpty ? 'file' : baseName);
+  }
+
+  Future<String> _copyToAppCache(String sourcePath, String fileName) async {
+    final destPath = await _createExactStagingPath(fileName);
     await File(sourcePath).copy(destPath);
     return destPath;
   }
@@ -273,12 +282,7 @@ class _DriveShellState extends ConsumerState<DriveShell> {
           final res = await FilePicker.platform.pickFiles(withData: true);
           final picked = res?.files.singleOrNull;
           if (picked == null) return;
-          final tmpDir = await getTemporaryDirectory();
-          final safeName = picked.name.replaceAll(RegExp(r'[^\w\.\-]'), '_');
-          final destPath = p.join(
-            tmpDir.path,
-            'upload_${DateTime.now().millisecondsSinceEpoch}_$safeName',
-          );
+          final destPath = await _createExactStagingPath(picked.name);
           if (picked.bytes != null) {
             await File(destPath).writeAsBytes(picked.bytes!, flush: true);
           } else if (picked.path != null && File(picked.path!).existsSync()) {
@@ -659,6 +663,8 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                     files: files,
                     onFileAction: _handleFileAction,
                     onOpenFile: _openPreview,
+                    onActiveFolderChanged: (chatId) =>
+                        setState(() => _activeFolderChatId = chatId),
                   ),
                 ],
               ),

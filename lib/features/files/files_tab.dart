@@ -11,6 +11,7 @@ class FilesTab extends StatefulWidget {
   final List<DriveFile> files;
   final void Function(DriveFile file, FileAction action)? onFileAction;
   final void Function(DriveFile file)? onOpenFile;
+  final void Function(int? chatId)? onActiveFolderChanged;
 
   const FilesTab({
     super.key,
@@ -18,6 +19,7 @@ class FilesTab extends StatefulWidget {
     required this.files,
     this.onFileAction,
     this.onOpenFile,
+    this.onActiveFolderChanged,
   });
 
   @override
@@ -38,7 +40,10 @@ class _FilesTabState extends State<FilesTab> {
           ListTile(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
-              onPressed: () => setState(() => _activeFolder = null),
+              onPressed: () {
+                setState(() => _activeFolder = null);
+                widget.onActiveFolderChanged?.call(null);
+              },
             ),
             title: Text(
               _activeFolder!.title,
@@ -112,7 +117,10 @@ class _FilesTabState extends State<FilesTab> {
             folder.isSavedMessages ? 'Folder utama pribadi' : 'Channel pribadi Telegram',
             style: const TextStyle(fontSize: 12, color: DriveTheme.textSecondary),
           ),
-          onTap: () => setState(() => _activeFolder = folder),
+          onTap: () {
+            setState(() => _activeFolder = folder);
+            widget.onActiveFolderChanged?.call(folder.chatId);
+          },
         );
       },
     );

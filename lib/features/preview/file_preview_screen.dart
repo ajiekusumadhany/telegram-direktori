@@ -30,6 +30,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
   Timer? _pollTimer;
   PdfControllerPinch? _pdfController;
   VideoPlayerController? _videoController;
+  bool _isMuted = false;
 
   @override
   void initState() {
@@ -42,8 +43,13 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
   void dispose() {
     _pollTimer?.cancel();
     _pdfController?.dispose();
+    _videoController?.removeListener(_onVideoTick);
     _videoController?.dispose();
     super.dispose();
+  }
+
+  void _onVideoTick() {
+    if (mounted) setState(() {});
   }
 
   bool _hasLocalFile(DriveFile f) {
@@ -107,6 +113,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
         _videoController == null) {
       final ctrl = VideoPlayerController.file(File(path));
       await ctrl.initialize();
+      ctrl.addListener(_onVideoTick);
       await ctrl.play();
       if (mounted) setState(() => _videoController = ctrl);
     }
@@ -215,27 +222,105 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     if (_currentFile.type == DriveFileType.video &&
         _videoController != null &&
         _videoController!.value.isInitialized) {
+      final ctrl = _videoController!;
+      final val = ctrl.value;
+      final durationMs = val.duration.inMilliseconds.clamp(1, 1 << 31);
+      final positionMs = val.position.inMilliseconds.clamp(0, durationMs);
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AspectRatio(
-            aspectRatio: _videoController!.value.aspectRatio,
-            child: VideoPlayer(_videoController!),
+          Flexible(
+            child: AspectRatio(
+              aspectRatio: val.aspectRatio,
+              child: VideoPlayer(ctrl),
+            ),
           ),
           const SizedBox(height: 12),
-          IconButton.filled(
-            icon: Icon(
-              _videoController!.value.isPlaying
-                  ? Icons.pause
-                  : Icons.play_arrow,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                Slider(
+                  value: positionMs.toDouble(),
+                  max: durationMs.toDouble(),
+                  onChanged: (v) =>
+                      ctrl.seekTo(Duration(milliseconds: v.round())),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatDuration(val.position),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: DriveTheme.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        _formatDuration(val.duration),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: DriveTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.replay_10),
+                      onPressed: () {
+                        final target =
+                            val.position - const Duration(seconds: 10);
+                        ctrl.seekTo(
+                          target < Duration.zero ? Duration.zero : target,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      iconSize: 32,
+                      icon: Icon(
+                        val.isPlaying ? Icons.pause : Icons.play_arrow,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          val.isPlaying ? ctrl.pause() : ctrl.play();
+                        });
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.forward_10),
+                      onPressed: () {
+                        final target =
+                            val.position + const Duration(seconds: 10);
+                        ctrl.seekTo(
+                          target > val.duration ? val.duration : target,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: Icon(
+                        _isMuted ? Icons.volume_off : Icons.volume_up,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isMuted = !_isMuted;
+                          ctrl.setVolume(_isMuted ? 0.0 : 1.0);
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ),
-            onPressed: () {
-              setState(() {
-                _videoController!.value.isPlaying
-                    ? _videoController!.pause()
-                    : _videoController!.play();
-              });
-            },
           ),
         ],
       );
@@ -264,5 +349,12 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
         ],
       ),
     );
+  }
+
+  String _formatDuration(Duration d) {
+    final totalSec = d.inSeconds;
+    final mins = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final secs = (totalSec % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
   }
 }
