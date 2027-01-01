@@ -236,7 +236,7 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                     ),
                     const SizedBox(width: 12),
                     const Text(
-                      'Telegram Drive',
+                      'Telegram Direktori',
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                     ),
                   ],

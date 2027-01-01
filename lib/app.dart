@@ -14,7 +14,7 @@ class TelegramDriveApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Telegram Drive',
+      title: 'Telegram Direktori',
       debugShowCheckedModeBanner: false,
       theme: DriveTheme.light(),
       home: _buildHome(ref),

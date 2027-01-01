@@ -2,7 +2,7 @@
   <img src="banner-github.png" alt="Telegram Drive Banner" width="100%" />
   <br /><br />
   <img src="logo.png" alt="Telegram Drive Logo" width="84" />
-  <h1>Telegram Drive</h1>
+  <h1>Telegram Direktori</h1>
   <p>
     <strong>Jadikan akun Telegram Anda sebagai cloud drive pribadi tanpa batas penyimpanan.</strong>
   </p>
@@ -18,9 +18,9 @@
 
 ---
 
-## Mengapa Telegram Drive?
+## Mengapa Telegram Direktori?
 
-Kebanyakan layanan penyimpanan awan membutuhkan biaya langganan bulanan atau menyimpan file Anda di server pihak ketiga. **Telegram Drive** menghubungkan HP Anda **langsung ke server Telegram** menggunakan `api_id` dan `api_hash` milik Anda sendiri—menghadirkan tampilan mobile yang bersih ala Google Drive di atas *Saved Messages* dan *private channel* Telegram Anda.
+Kebanyakan layanan penyimpanan awan membutuhkan biaya langganan bulanan atau menyimpan file Anda di server pihak ketiga. **Telegram Direktori** menghubungkan HP Anda **langsung ke server Telegram** menggunakan `api_id` dan `api_hash` milik Anda sendiri—menghadirkan tampilan mobile yang bersih ala Google Drive di atas *Saved Messages* dan *private channel* Telegram Anda.
 
 - **Tanpa Server Pusat:** File, sesi login, dan kredensial hanya berada di perangkat Anda dan Telegram.
 - **Pakai Akun Sendiri:** Siapa saja bisa meng-clone atau menginstal aplikasi ini dan login langsung dengan kredensial Telegram dari `my.telegram.org`.
