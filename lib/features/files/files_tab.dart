@@ -10,12 +10,14 @@ class FilesTab extends StatefulWidget {
   final List<DriveFolder> folders;
   final List<DriveFile> files;
   final void Function(DriveFile file, FileAction action)? onFileAction;
+  final void Function(DriveFile file)? onOpenFile;
 
   const FilesTab({
     super.key,
     required this.folders,
     required this.files,
     this.onFileAction,
+    this.onOpenFile,
   });
 
   @override
@@ -59,11 +61,13 @@ class _FilesTabState extends State<FilesTab> {
                       final f = folderFiles[i];
                       return FileListTile(
                         file: f,
-                        onTap: () => Navigator.of(ctx).push(
-                          MaterialPageRoute(
-                            builder: (_) => FilePreviewScreen(file: f),
-                          ),
-                        ),
+                        onTap: () => widget.onOpenFile != null
+                            ? widget.onOpenFile!(f)
+                            : Navigator.of(ctx).push(
+                                MaterialPageRoute(
+                                  builder: (_) => FilePreviewScreen(file: f),
+                                ),
+                              ),
                         onMoreTap: () async {
                           final action = await FileActionsSheet.show(ctx, f);
                           if (action != null) {

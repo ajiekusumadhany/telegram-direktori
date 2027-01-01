@@ -8,11 +8,13 @@ import '../widgets/file_list_tile.dart';
 class StarredTab extends StatelessWidget {
   final List<DriveFile> files;
   final void Function(DriveFile file, FileAction action)? onFileAction;
+  final void Function(DriveFile file)? onOpenFile;
 
   const StarredTab({
     super.key,
     required this.files,
     this.onFileAction,
+    this.onOpenFile,
   });
 
   @override
@@ -33,9 +35,11 @@ class StarredTab extends StatelessWidget {
         final f = files[i];
         return FileListTile(
           file: f,
-          onTap: () => Navigator.of(ctx).push(
-            MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
-          ),
+          onTap: () => onOpenFile != null
+              ? onOpenFile!(f)
+              : Navigator.of(ctx).push(
+                  MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
+                ),
           onMoreTap: () async {
             final action = await FileActionsSheet.show(ctx, f);
             if (action != null) onFileAction?.call(f, action);

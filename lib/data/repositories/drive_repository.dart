@@ -76,6 +76,16 @@ class DriveRepository {
       await _syncChatHistory(savedChatId);
     }
 
+    try {
+      await _tdlib.send({
+        '@type': 'loadChats',
+        'chat_list': {'@type': 'chatListMain'},
+        'limit': 100,
+      });
+    } catch (_) {
+      // loadChats mengembalikan 404 saat semua chat sudah termuat.
+    }
+
     final chatsRes = await _tdlib.send({
       '@type': 'getChats',
       'chat_list': {'@type': 'chatListMain'},
@@ -287,6 +297,35 @@ class DriveRepository {
       valid.add(file);
     }
     return valid;
+  }
+
+  Future<DriveFile?> getFileRecord(int chatId, int messageId) async {
+    final files = await _db.getFilesInFolder(chatId);
+    for (final f in files) {
+      if (f.messageId == messageId) return f;
+    }
+    return null;
+  }
+
+  Future<void> clearLocalCache() async {
+    final offline = await _db.getOfflineFiles();
+    for (final f in offline) {
+      final path = f.localPath;
+      if (path != null && path.isNotEmpty) {
+        final file = File(path);
+        if (await file.exists()) {
+          try {
+            await file.delete();
+          } catch (_) {}
+        }
+      }
+      await _db.updateLocalPath(
+        f.chatId,
+        f.messageId,
+        null,
+        TransferStatus.none,
+      );
+    }
   }
 
   Future<void> dispose() async {

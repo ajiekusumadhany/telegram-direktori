@@ -12,12 +12,14 @@ class HomeTab extends StatefulWidget {
   final List<DriveFile> files;
   final List<ActivityEvent> activities;
   final void Function(DriveFile file, FileAction action)? onFileAction;
+  final void Function(DriveFile file)? onOpenFile;
 
   const HomeTab({
     super.key,
     required this.files,
     required this.activities,
     this.onFileAction,
+    this.onOpenFile,
   });
 
   @override
@@ -173,6 +175,10 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   }
 
   void _openPreview(BuildContext context, DriveFile file) {
+    if (widget.onOpenFile != null) {
+      widget.onOpenFile!(file);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => FilePreviewScreen(file: file)),
     );

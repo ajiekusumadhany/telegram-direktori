@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,37 +47,164 @@ class DriveShell extends ConsumerStatefulWidget {
 class _DriveShellState extends ConsumerState<DriveShell> {
   int _selectedTab = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  String? _userName;
+  String? _userHandle;
+  String? _avatarPath;
 
   @override
   void initState() {
     super.initState();
     if (widget.backend != null) {
-      Future.microtask(_syncAll);
+      Future.microtask(() {
+        _syncAll(showFeedback: false);
+        _loadProfile();
+      });
     }
   }
 
-  Future<void> _syncAll() async {
+  Future<void> _loadProfile() async {
     final backend = widget.backend;
     if (backend == null) return;
+    try {
+      final me = await backend.tdlib.send({'@type': 'getMe'});
+      final first = (me['first_name'] as String?) ?? '';
+      final last = (me['last_name'] as String?) ?? '';
+      final fullName = '$first $last'.trim();
+      final usernames = me['usernames'] as Map<String, dynamic>?;
+      final handle = usernames?['editable_username'] as String?;
+      final phone = me['phone_number'] as String?;
+      final photo = me['profile_photo'] as Map<String, dynamic>?;
+      final small = photo?['small'] as Map<String, dynamic>?;
+      final smallId = (small?['id'] as num?)?.toInt();
+      String? localPhoto = (small?['local'] as Map<String, dynamic>?)?['path'] as String?;
+
+      if ((localPhoto == null || localPhoto.isEmpty) && smallId != null) {
+        final dl = await backend.tdlib.send({
+          '@type': 'downloadFile',
+          'file_id': smallId,
+          'priority': 16,
+          'offset': 0,
+          'limit': 0,
+          'synchronous': true,
+        });
+        localPhoto = (dl['local'] as Map<String, dynamic>?)?['path'] as String?;
+      }
+
+      if (mounted) {
+        setState(() {
+          _userName = fullName.isNotEmpty ? fullName : 'Akun Telegram';
+          _userHandle = handle != null && handle.isNotEmpty
+              ? '@$handle'
+              : (phone != null && phone.isNotEmpty ? '+$phone' : null);
+          if (localPhoto != null && localPhoto.isNotEmpty && File(localPhoto).existsSync()) {
+            _avatarPath = localPhoto;
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _showProfileSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: DriveTheme.primaryBlue,
+                backgroundImage:
+                    _avatarPath != null ? FileImage(File(_avatarPath!)) : null,
+                child: _avatarPath == null
+                    ? const Icon(Icons.person, color: Colors.white, size: 32)
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _userName ?? 'Akun Telegram',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              if (_userHandle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _userHandle!,
+                  style: const TextStyle(color: DriveTheme.textSecondary),
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.sync),
+                title: const Text('Sinkronkan sekarang'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _syncAll();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout, color: DriveTheme.pdfRed),
+                title: const Text(
+                  'Keluar dari Akun',
+                  style: TextStyle(color: DriveTheme.pdfRed),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmLogout();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _syncAll({bool showFeedback = true}) async {
+    final backend = widget.backend;
+    if (backend == null) return;
+    if (showFeedback) _showMessage('Menyinkronkan dengan Telegram...');
     try {
       await backend.driveRepository.syncSavedMessagesAndChannels();
       await backend.driveRepository.verifyOfflineFiles();
       if (mounted) {
         ref.read(driveRefreshTickProvider.notifier).state++;
+        if (showFeedback) {
+          final folders = await backend.db.getFolders();
+          final files = await backend.db.getSuggestedFiles(limit: 500);
+          _showMessage(
+            'Sinkronisasi selesai (${folders.length} folder, ${files.length} file)',
+          );
+        }
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal sinkronisasi: $e')),
-        );
-      }
+      _showMessage('Gagal sinkronisasi: $e');
     }
   }
 
-  int? _defaultChatId(List<DriveFolder> folders) {
-    if (folders.isEmpty) return null;
-    final saved = folders.where((f) => f.isSavedMessages).toList();
-    return (saved.isNotEmpty ? saved.first : folders.first).chatId;
+  Future<int?> _resolveTargetChatId(List<DriveFolder> folders) async {
+    if (folders.isNotEmpty) {
+      final saved = folders.where((f) => f.isSavedMessages).toList();
+      return (saved.isNotEmpty ? saved.first : folders.first).chatId;
+    }
+    final backend = widget.backend;
+    if (backend == null) return null;
+    await backend.driveRepository.syncSavedMessagesAndChannels();
+    final refreshed = await backend.db.getFolders();
+    if (mounted) ref.read(driveRefreshTickProvider.notifier).state++;
+    if (refreshed.isEmpty) return null;
+    final saved = refreshed.where((f) => f.isSavedMessages).toList();
+    return (saved.isNotEmpty ? saved.first : refreshed.first).chatId;
   }
 
   Future<void> _handleCameraUpload(List<DriveFolder> folders) async {
@@ -85,13 +213,24 @@ class _DriveShellState extends ConsumerState<DriveShell> {
       return;
     }
     final backend = widget.backend;
-    final chatId = _defaultChatId(folders);
-    if (backend == null || chatId == null) return;
+    if (backend == null) return;
 
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera);
-    if (photo == null) return;
-    await backend.driveRepository.uploadFile(chatId, photo.path);
-    await _syncAll();
+    try {
+      final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+      if (photo == null) return;
+      final chatId = await _resolveTargetChatId(folders);
+      if (chatId == null) {
+        _showMessage('Gagal menemukan Pesan Tersimpan di akun Telegram');
+        return;
+      }
+      _showMessage('Mengupload foto...');
+      await backend.driveRepository.uploadFile(chatId, photo.path);
+      await Future.delayed(const Duration(seconds: 2));
+      await _syncAll(showFeedback: false);
+      _showMessage('Foto berhasil dikirim ke Telegram');
+    } catch (e) {
+      _showMessage('Gagal upload foto: $e');
+    }
   }
 
   Future<void> _handleNewItem(
@@ -105,81 +244,196 @@ class _DriveShellState extends ConsumerState<DriveShell> {
     final backend = widget.backend;
     if (backend == null) return;
 
-    switch (option) {
-      case NewItemOption.createFolder:
-        final title = await _askTextDialog('Buat Folder Baru', 'Nama folder');
-        if (title != null && title.trim().isNotEmpty) {
-          await backend.driveRepository.createFolder(title);
-          await _syncAll();
-        }
-        break;
-      case NewItemOption.uploadFile:
-        final chatId = _defaultChatId(folders);
-        if (chatId == null) return;
-        final res = await FilePicker.platform.pickFiles();
-        final path = res?.files.single.path;
-        if (path != null) {
+    try {
+      switch (option) {
+        case NewItemOption.createFolder:
+          final title = await _askTextDialog('Buat Folder Baru', 'Nama folder');
+          if (title != null && title.trim().isNotEmpty) {
+            _showMessage('Membuat channel folder di Telegram...');
+            await backend.driveRepository.createFolder(title);
+            await _syncAll(showFeedback: false);
+            _showMessage('Folder "${title.trim()}" dibuat di Telegram');
+          }
+          break;
+        case NewItemOption.uploadFile:
+          final res = await FilePicker.platform.pickFiles();
+          final path = res?.files.single.path;
+          if (path == null) return;
+          final chatId = await _resolveTargetChatId(folders);
+          if (chatId == null) {
+            _showMessage('Gagal menemukan Pesan Tersimpan di akun Telegram');
+            return;
+          }
+          _showMessage('Mengupload file ke Telegram...');
           await backend.driveRepository.uploadFile(chatId, path);
-          await _syncAll();
-        }
-        break;
-      case NewItemOption.uploadMedia:
-        final chatId = _defaultChatId(folders);
-        if (chatId == null) return;
-        final media = await ImagePicker().pickMedia();
-        if (media != null) {
+          await Future.delayed(const Duration(seconds: 2));
+          await _syncAll(showFeedback: false);
+          _showMessage('File berhasil dikirim ke Telegram');
+          break;
+        case NewItemOption.uploadMedia:
+          final media = await ImagePicker().pickMedia();
+          if (media == null) return;
+          final chatId = await _resolveTargetChatId(folders);
+          if (chatId == null) {
+            _showMessage('Gagal menemukan Pesan Tersimpan di akun Telegram');
+            return;
+          }
+          _showMessage('Mengupload media ke Telegram...');
           await backend.driveRepository.uploadFile(chatId, media.path);
-          await _syncAll();
-        }
-        break;
+          await Future.delayed(const Duration(seconds: 2));
+          await _syncAll(showFeedback: false);
+          _showMessage('Media berhasil dikirim ke Telegram');
+          break;
+      }
+    } catch (e) {
+      _showMessage('Gagal memproses: $e');
     }
+  }
+
+  void _openPreview(DriveFile file) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FilePreviewScreen(file: file, backend: widget.backend),
+      ),
+    );
   }
 
   Future<void> _handleFileAction(DriveFile file, FileAction action) async {
     final backend = widget.backend;
     if (backend == null) return;
 
-    switch (action) {
-      case FileAction.open:
-        if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => FilePreviewScreen(file: file)),
-        );
-        break;
-      case FileAction.downloadOffline:
-        await backend.driveRepository.downloadFile(file);
-        ref.read(driveRefreshTickProvider.notifier).state++;
-        break;
-      case FileAction.toggleStar:
-        await backend.driveRepository.toggleStar(file);
-        ref.read(driveRefreshTickProvider.notifier).state++;
-        break;
-      case FileAction.share:
-        final path = file.localPath;
-        if (path != null && path.isNotEmpty) {
-          await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
-        } else {
+    try {
+      switch (action) {
+        case FileAction.open:
+          if (!mounted) return;
+          _openPreview(file);
+          break;
+        case FileAction.downloadOffline:
+          _showMessage('Mengunduh ${file.displayName}...');
           await backend.driveRepository.downloadFile(file);
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Mengunduh file terlebih dahulu agar bisa dibagikan...'),
-              ),
-            );
-          }
-        }
-        break;
-      case FileAction.rename:
-        final next = await _askTextDialog('Ganti Nama File', file.displayName);
-        if (next != null && next.trim().isNotEmpty) {
-          await backend.driveRepository.renameFile(file, next);
           ref.read(driveRefreshTickProvider.notifier).state++;
-        }
-        break;
-      case FileAction.delete:
-        await backend.driveRepository.deleteFile(file);
-        ref.read(driveRefreshTickProvider.notifier).state++;
-        break;
+          break;
+        case FileAction.toggleStar:
+          await backend.driveRepository.toggleStar(file);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+          break;
+        case FileAction.share:
+          final path = file.localPath;
+          if (path != null && path.isNotEmpty) {
+            await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+          } else {
+            await backend.driveRepository.downloadFile(file);
+            _showMessage('Mengunduh file terlebih dahulu agar bisa dibagikan...');
+          }
+          break;
+        case FileAction.rename:
+          final next = await _askTextDialog('Ganti Nama File', file.displayName);
+          if (next != null && next.trim().isNotEmpty) {
+            await backend.driveRepository.renameFile(file, next);
+            ref.read(driveRefreshTickProvider.notifier).state++;
+          }
+          break;
+        case FileAction.delete:
+          await backend.driveRepository.deleteFile(file);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+          _showMessage('File dihapus');
+          break;
+      }
+    } catch (e) {
+      _showMessage('Gagal: $e');
+    }
+  }
+
+  Future<void> _showStorageDialog() async {
+    final backend = widget.backend;
+    if (backend == null) return;
+    final offlineFiles = await backend.db.getOfflineFiles();
+    final totalBytes = offlineFiles.fold<int>(0, (sum, f) => sum + f.sizeBytes);
+    final mb = (totalBytes / (1024 * 1024)).toStringAsFixed(2);
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Penyimpanan & Cache'),
+        content: Text(
+          'File tersimpan offline: ${offlineFiles.length} file\n'
+          'Total ukuran cache: $mb MB',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+          if (offlineFiles.isNotEmpty)
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await backend.driveRepository.clearLocalCache();
+                ref.read(driveRefreshTickProvider.notifier).state++;
+                _showMessage('Cache lokal berhasil dibersihkan');
+              },
+              child: const Text('Bersihkan Cache'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSettingsDialog() async {
+    final backend = widget.backend;
+    final creds = await backend?.credsStore.loadCredentials();
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Pengaturan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('API ID: ${creds?.apiId ?? "-"}'),
+            const SizedBox(height: 8),
+            const Text('Sumber Folder: Pesan Tersimpan & Channel Pribadi'),
+            const SizedBox(height: 8),
+            const Text('Penyimpanan Sesi: Terenkripsi Lokal (TDLib)'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout() async {
+    final backend = widget.backend;
+    if (backend == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari Akun?'),
+        content: const Text(
+          'Sesi Telegram dan kredensial API lokal akan dihapus dari perangkat ini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await backend.authRepository.logout();
     }
   }
 
@@ -259,20 +513,28 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                   _syncAll();
                 },
               ),
-              const ListTile(
-                leading: Icon(Icons.storage_outlined),
-                title: Text('Penyimpanan & Cache'),
+              ListTile(
+                leading: const Icon(Icons.storage_outlined),
+                title: const Text('Penyimpanan & Cache'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showStorageDialog();
+                },
               ),
-              const ListTile(
-                leading: Icon(Icons.settings_outlined),
-                title: Text('Pengaturan'),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Pengaturan'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showSettingsDialog();
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.logout),
                 title: const Text('Keluar'),
-                onTap: () async {
+                onTap: () {
                   Navigator.of(context).pop();
-                  await widget.backend?.authRepository.logout();
+                  _confirmLogout();
                 },
               ),
             ],
@@ -317,15 +579,23 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                           ),
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.only(right: 6),
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: DriveTheme.primaryBlue,
-                          child: Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: 18,
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: GestureDetector(
+                          onTap: _showProfileSheet,
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: DriveTheme.primaryBlue,
+                            backgroundImage: _avatarPath != null
+                                ? FileImage(File(_avatarPath!))
+                                : null,
+                            child: _avatarPath == null
+                                ? const Icon(
+                                    Icons.person,
+                                    color: Colors.white,
+                                    size: 18,
+                                  )
+                                : null,
                           ),
                         ),
                       ),
@@ -342,10 +612,12 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                     files: files,
                     activities: activities,
                     onFileAction: _handleFileAction,
+                    onOpenFile: _openPreview,
                   ),
                   StarredTab(
                     files: files.where((f) => f.isStarred).toList(),
                     onFileAction: _handleFileAction,
+                    onOpenFile: _openPreview,
                   ),
                   OfflineTab.forTest(
                     files: files
@@ -357,6 +629,7 @@ class _DriveShellState extends ConsumerState<DriveShell> {
                     folders: folders,
                     files: files,
                     onFileAction: _handleFileAction,
+                    onOpenFile: _openPreview,
                   ),
                 ],
               ),

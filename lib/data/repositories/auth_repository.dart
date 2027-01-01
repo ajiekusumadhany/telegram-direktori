@@ -85,7 +85,11 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
-    await _tdlib.send({'@type': 'logOut'});
+    try {
+      await _tdlib.send({'@type': 'logOut'});
+    } catch (_) {
+      // Tetap bersihkan kredensial lokal walau logOut gagal/offline.
+    }
     await _credsStore.clearAll();
     _emit(AuthStep.needsApiCredentials);
   }
