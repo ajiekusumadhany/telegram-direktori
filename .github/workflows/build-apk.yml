@@ -64,7 +64,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Telegram Drive (Latest)
-          body: Automated Android release build from `main`.
+          name: Telegram Direktori (Latest)
+          body: Build rilis Android otomatis dari branch `main`.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
