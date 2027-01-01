@@ -51,8 +51,8 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           indicatorColor: DriveTheme.primaryBlue,
           indicatorWeight: 3,
           tabs: const [
-            Tab(text: 'Suggested'),
-            Tab(text: 'Activity'),
+            Tab(text: 'Disarankan'),
+            Tab(text: 'Aktivitas'),
           ],
         ),
         const Divider(),
@@ -73,7 +73,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     if (widget.files.isEmpty) {
       return const Center(
         child: Text(
-          'No suggested files yet.\nTap + New or Camera to upload.',
+          'Belum ada file.\nKetuk + Baru atau Kamera untuk upload.',
           textAlign: TextAlign.center,
           style: TextStyle(color: DriveTheme.textSecondary),
         ),
@@ -88,7 +88,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Files',
+                'File',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -147,7 +147,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     if (widget.activities.isEmpty) {
       return const Center(
         child: Text(
-          'No recent activity',
+          'Belum ada aktivitas terbaru',
           style: TextStyle(color: DriveTheme.textSecondary),
         ),
       );
@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
       itemCount: widget.activities.length,
       itemBuilder: (ctx, i) {
         final act = widget.activities[i];
-        final time = DateFormat('MMM d, h:mm a').format(act.timestamp);
+        final time = DateFormat('d MMM, HH:mm').format(act.timestamp);
         return ListTile(
           leading: const Icon(Icons.history, color: DriveTheme.textSecondary),
           title: Text(

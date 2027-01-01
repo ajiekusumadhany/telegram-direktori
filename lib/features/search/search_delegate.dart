@@ -7,7 +7,7 @@ class DriveSearchDelegate extends SearchDelegate<DriveFile?> {
   final List<DriveFile> files;
 
   DriveSearchDelegate({required this.files})
-      : super(searchFieldLabel: 'Search in Drive');
+      : super(searchFieldLabel: 'Cari di Drive');
 
   @override
   List<Widget>? buildActions(BuildContext context) {
@@ -43,7 +43,7 @@ class DriveSearchDelegate extends SearchDelegate<DriveFile?> {
             .toList();
 
     if (matches.isEmpty) {
-      return const Center(child: Text('No matching files'));
+      return const Center(child: Text('Tidak ada file yang cocok'));
     }
 
     return ListView.builder(

@@ -8,7 +8,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: OfflineTab.forTest(files: []))),
     );
-    expect(find.text('No offline files yet'), findsOneWidget);
+    expect(find.text('Belum ada file offline'), findsOneWidget);
 
     final failed = DriveFile(
       chatId: 1,
@@ -24,6 +24,6 @@ void main() {
       MaterialApp(home: Scaffold(body: OfflineTab.forTest(files: [failed]))),
     );
     expect(find.text('Report.pdf'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
   });
 }

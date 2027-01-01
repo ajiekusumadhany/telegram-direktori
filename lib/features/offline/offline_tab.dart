@@ -25,7 +25,7 @@ class OfflineTab extends StatelessWidget {
     if (files.isEmpty) {
       return const Center(
         child: Text(
-          'No offline files yet',
+          'Belum ada file offline',
           style: TextStyle(color: DriveTheme.textSecondary),
         ),
       );
@@ -45,12 +45,12 @@ class OfflineTab extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: const Text(
-              'Transfer failed',
+              'Transfer gagal',
               style: TextStyle(color: DriveTheme.pdfRed, fontSize: 12),
             ),
             trailing: TextButton(
               onPressed: () => onRetry?.call(f),
-              child: const Text('Retry'),
+              child: const Text('Coba lagi'),
             ),
           );
         }
@@ -73,7 +73,7 @@ class OfflineTab extends StatelessWidget {
 
         return FileListTile(
           file: f,
-          subtitleOverride: 'Available offline',
+          subtitleOverride: 'Tersedia offline',
           onTap: () => Navigator.of(ctx).push(
             MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
           ),

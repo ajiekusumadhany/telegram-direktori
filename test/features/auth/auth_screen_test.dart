@@ -11,7 +11,7 @@ void main() {
     await tester.tap(find.byKey(const Key('submit_creds_button')));
     await tester.pump();
 
-    expect(find.text('API ID must be a valid number'), findsOneWidget);
-    expect(find.text('API Hash is required'), findsOneWidget);
+    expect(find.text('API ID harus berupa angka'), findsOneWidget);
+    expect(find.text('API Hash wajib diisi'), findsOneWidget);
   });
 }

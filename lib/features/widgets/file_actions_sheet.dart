@@ -42,7 +42,7 @@ class FileActionsSheet extends StatelessWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.open_in_new),
-            title: const Text('Open / Preview'),
+            title: const Text('Buka / Pratinjau'),
             onTap: () => onAction(FileAction.open),
           ),
           ListTile(
@@ -53,29 +53,31 @@ class FileActionsSheet extends StatelessWidget {
             ),
             title: Text(
               file.isOfflineAvailable
-                  ? 'Available offline'
-                  : 'Download for offline',
+                  ? 'Tersedia offline'
+                  : 'Unduh untuk offline',
             ),
             onTap: () => onAction(FileAction.downloadOffline),
           ),
           ListTile(
             leading: Icon(file.isStarred ? Icons.star : Icons.star_border),
-            title: Text(file.isStarred ? 'Remove from Starred' : 'Add to Starred'),
+            title: Text(
+              file.isStarred ? 'Hapus dari Berbintang' : 'Tambah ke Berbintang',
+            ),
             onTap: () => onAction(FileAction.toggleStar),
           ),
           ListTile(
             leading: const Icon(Icons.share_outlined),
-            title: const Text('Share'),
+            title: const Text('Bagikan'),
             onTap: () => onAction(FileAction.share),
           ),
           ListTile(
             leading: const Icon(Icons.drive_file_rename_outline),
-            title: const Text('Rename'),
+            title: const Text('Ganti nama'),
             onTap: () => onAction(FileAction.rename),
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Colors.red),
-            title: const Text('Delete', style: TextStyle(color: Colors.red)),
+            title: const Text('Hapus', style: TextStyle(color: Colors.red)),
             onTap: () => onAction(FileAction.delete),
           ),
           const SizedBox(height: 8),

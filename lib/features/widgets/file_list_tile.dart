@@ -51,8 +51,8 @@ class FileListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateText = DateFormat('MMM d, yyyy').format(file.createdAt);
-    final subtitle = subtitleOverride ?? 'You uploaded · $dateText';
+    final dateText = DateFormat('d MMM yyyy').format(file.createdAt);
+    final subtitle = subtitleOverride ?? 'Anda mengupload · $dateText';
 
     return InkWell(
       onTap: onTap,

@@ -40,7 +40,7 @@ class FilePreviewScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Download file to preview locally',
+            'Unduh file terlebih dahulu untuk melihat pratinjau lokal',
             style: TextStyle(color: DriveTheme.textSecondary),
           ),
         ],
@@ -58,7 +58,7 @@ class FilePreviewScreen extends StatelessWidget {
       children: [
         DriveFileIcon(type: file.type, size: 56),
         const SizedBox(height: 16),
-        Text('Cached at $path'),
+        Text('Tersimpan di $path'),
       ],
     );
   }

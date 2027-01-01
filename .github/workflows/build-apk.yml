@@ -39,6 +39,13 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Download prebuilt TDLib (libtdjson.so)
+        run: |
+          mkdir -p android/app/src/main
+          curl -L https://github.com/up9cloud/android-libtdjson/releases/download/v1.8.65/jniLibs.tar.gz -o jniLibs.tar.gz
+          tar -xzf jniLibs.tar.gz -C android/app/src/main
+          rm jniLibs.tar.gz
+
       - name: Build release APK
         run: >
           flutter build apk --release

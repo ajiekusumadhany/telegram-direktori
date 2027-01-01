@@ -53,8 +53,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final hash = _apiHashController.text.trim();
 
     setState(() {
-      _apiIdError = parsedId == null ? 'API ID must be a valid number' : null;
-      _apiHashError = hash.isEmpty ? 'API Hash is required' : null;
+      _apiIdError = parsedId == null ? 'API ID harus berupa angka' : null;
+      _apiHashError = hash.isEmpty ? 'API Hash wajib diisi' : null;
       _inputError = null;
     });
 
@@ -129,7 +129,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Connect directly to your own Telegram account. Zero central servers.',
+                    'Hubungkan langsung ke akun Telegram Anda sendiri. Tanpa server pusat.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: DriveTheme.textSecondary,
@@ -170,7 +170,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                           SizedBox(height: 6),
                           Text(
-                            '1. Buka my.telegram.org & login dengan nomor Telegram Anda.\n'
+                            '1. Buka my.telegram.org & masuk dengan nomor Telegram Anda.\n'
                             '2. Pilih "API development tools" lalu buat aplikasi baru.\n'
                             '3. Salin App api_id & App api_hash ke kolom di bawah.',
                             style: TextStyle(
@@ -207,7 +207,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     FilledButton(
                       key: const Key('submit_creds_button'),
                       onPressed: _isSubmitting ? null : _submitCredentials,
-                      child: const Text('Continue'),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Lanjutkan'),
                     ),
                   ] else if (step == AuthStep.needsPhone) ...[
                     TextField(
@@ -215,7 +221,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                        labelText: 'Phone Number (with country code, e.g. +62...)',
+                        labelText: 'Nomor HP (dengan kode negara, misal +62...)',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -225,10 +231,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ? null
                           : () => _submitSingleField(
                                 _phoneController.text,
-                                'Phone number is required',
+                                'Nomor HP wajib diisi',
                                 widget.onSubmitPhone,
                               ),
-                      child: const Text('Send Code'),
+                      child: const Text('Kirim Kode OTP'),
                     ),
                   ] else if (step == AuthStep.needsCode) ...[
                     TextField(
@@ -236,7 +242,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _codeController,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
-                        labelText: 'Telegram OTP Code',
+                        labelText: 'Kode OTP Telegram',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -246,10 +252,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ? null
                           : () => _submitSingleField(
                                 _codeController.text,
-                                'OTP code is required',
+                                'Kode OTP wajib diisi',
                                 widget.onSubmitCode,
                               ),
-                      child: const Text('Verify Code'),
+                      child: const Text('Verifikasi Kode'),
                     ),
                   ] else if (step == AuthStep.needsPassword) ...[
                     TextField(
@@ -257,7 +263,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _passwordController,
                       obscureText: true,
                       decoration: const InputDecoration(
-                        labelText: '2FA Cloud Password',
+                        labelText: 'Kata Sandi 2FA Telegram',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -267,10 +273,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ? null
                           : () => _submitSingleField(
                                 _passwordController.text,
-                                '2FA password is required',
+                                'Kata sandi 2FA wajib diisi',
                                 widget.onSubmitPassword,
                               ),
-                      child: const Text('Unlock Drive'),
+                      child: const Text('Buka Drive'),
                     ),
                   ],
                 ],

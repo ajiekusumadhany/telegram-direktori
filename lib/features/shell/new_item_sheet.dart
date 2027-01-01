@@ -27,7 +27,7 @@ class NewItemSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Create new',
+              'Buat baru',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
@@ -41,12 +41,12 @@ class NewItemSheet extends StatelessWidget {
                 ),
                 _OptionButton(
                   icon: Icons.upload_file_outlined,
-                  label: 'Upload',
+                  label: 'Upload File',
                   onTap: () => onSelected(NewItemOption.uploadFile),
                 ),
                 _OptionButton(
                   icon: Icons.photo_library_outlined,
-                  label: 'Photos/Video',
+                  label: 'Foto/Video',
                   onTap: () => onSelected(NewItemOption.uploadMedia),
                 ),
               ],

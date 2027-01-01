@@ -48,7 +48,7 @@ class _FilesTabState extends State<FilesTab> {
             child: folderFiles.isEmpty
                 ? const Center(
                     child: Text(
-                      'This folder is empty',
+                      'Folder ini masih kosong',
                       style: TextStyle(color: DriveTheme.textSecondary),
                     ),
                   )
@@ -81,7 +81,7 @@ class _FilesTabState extends State<FilesTab> {
     if (widget.folders.isEmpty) {
       return const Center(
         child: Text(
-          'No folders synced yet.\nSaved Messages and private channels will appear here.',
+          'Belum ada folder tersinkron.\nPesan Tersimpan & channel pribadi akan tampil di sini.',
           textAlign: TextAlign.center,
           style: TextStyle(color: DriveTheme.textSecondary),
         ),
@@ -105,7 +105,7 @@ class _FilesTabState extends State<FilesTab> {
             overflow: TextOverflow.ellipsis,
           ),
           subtitle: Text(
-            folder.isSavedMessages ? 'Personal root' : 'Private Telegram channel',
+            folder.isSavedMessages ? 'Folder utama pribadi' : 'Channel pribadi Telegram',
             style: const TextStyle(fontSize: 12, color: DriveTheme.textSecondary),
           ),
           onTap: () => setState(() => _activeFolder = folder),

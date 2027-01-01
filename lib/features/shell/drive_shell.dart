@@ -1,15 +1,23 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/models/drive_file.dart';
 import '../../core/models/drive_folder.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/theme/drive_theme.dart';
 import '../files/files_tab.dart';
 import '../home/home_tab.dart';
 import '../offline/offline_tab.dart';
+import '../preview/file_preview_screen.dart';
 import '../search/search_delegate.dart';
 import '../starred/starred_tab.dart';
+import '../widgets/file_actions_sheet.dart';
 import 'new_item_sheet.dart';
 
-class DriveShell extends StatefulWidget {
+class DriveShell extends ConsumerStatefulWidget {
+  final AppBackend? backend;
   final List<DriveFile>? testFiles;
   final List<DriveFolder>? testFolders;
   final VoidCallback? onCameraTap;
@@ -17,6 +25,7 @@ class DriveShell extends StatefulWidget {
 
   const DriveShell({
     super.key,
+    this.backend,
     this.testFiles,
     this.testFolders,
     this.onCameraTap,
@@ -31,17 +40,178 @@ class DriveShell extends StatefulWidget {
   }
 
   @override
-  State<DriveShell> createState() => _DriveShellState();
+  ConsumerState<DriveShell> createState() => _DriveShellState();
 }
 
-class _DriveShellState extends State<DriveShell> {
+class _DriveShellState extends ConsumerState<DriveShell> {
   int _selectedTab = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.backend != null) {
+      Future.microtask(_syncAll);
+    }
+  }
+
+  Future<void> _syncAll() async {
+    final backend = widget.backend;
+    if (backend == null) return;
+    await backend.driveRepository.syncSavedMessagesAndChannels();
+    await backend.driveRepository.verifyOfflineFiles();
+    if (mounted) {
+      ref.read(driveRefreshTickProvider.notifier).state++;
+    }
+  }
+
+  int? _defaultChatId(List<DriveFolder> folders) {
+    if (folders.isEmpty) return null;
+    final saved = folders.where((f) => f.isSavedMessages).toList();
+    return (saved.isNotEmpty ? saved.first : folders.first).chatId;
+  }
+
+  Future<void> _handleCameraUpload(List<DriveFolder> folders) async {
+    if (widget.onCameraTap != null) {
+      widget.onCameraTap!();
+      return;
+    }
+    final backend = widget.backend;
+    final chatId = _defaultChatId(folders);
+    if (backend == null || chatId == null) return;
+
+    final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (photo == null) return;
+    await backend.driveRepository.uploadFile(chatId, photo.path);
+    await _syncAll();
+  }
+
+  Future<void> _handleNewItem(
+    NewItemOption option,
+    List<DriveFolder> folders,
+  ) async {
+    if (widget.onNewItemTap != null) {
+      widget.onNewItemTap!(option);
+      return;
+    }
+    final backend = widget.backend;
+    if (backend == null) return;
+
+    switch (option) {
+      case NewItemOption.createFolder:
+        final title = await _askTextDialog('Buat Folder Baru', 'Nama folder');
+        if (title != null && title.trim().isNotEmpty) {
+          await backend.driveRepository.createFolder(title);
+          await _syncAll();
+        }
+        break;
+      case NewItemOption.uploadFile:
+        final chatId = _defaultChatId(folders);
+        if (chatId == null) return;
+        final res = await FilePicker.platform.pickFiles();
+        final path = res?.files.single.path;
+        if (path != null) {
+          await backend.driveRepository.uploadFile(chatId, path);
+          await _syncAll();
+        }
+        break;
+      case NewItemOption.uploadMedia:
+        final chatId = _defaultChatId(folders);
+        if (chatId == null) return;
+        final media = await ImagePicker().pickMedia();
+        if (media != null) {
+          await backend.driveRepository.uploadFile(chatId, media.path);
+          await _syncAll();
+        }
+        break;
+    }
+  }
+
+  Future<void> _handleFileAction(DriveFile file, FileAction action) async {
+    final backend = widget.backend;
+    if (backend == null) return;
+
+    switch (action) {
+      case FileAction.open:
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => FilePreviewScreen(file: file)),
+        );
+        break;
+      case FileAction.downloadOffline:
+        await backend.driveRepository.downloadFile(file);
+        ref.read(driveRefreshTickProvider.notifier).state++;
+        break;
+      case FileAction.toggleStar:
+        await backend.driveRepository.toggleStar(file);
+        ref.read(driveRefreshTickProvider.notifier).state++;
+        break;
+      case FileAction.share:
+        final path = file.localPath;
+        if (path != null && path.isNotEmpty) {
+          await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+        } else {
+          await backend.driveRepository.downloadFile(file);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Mengunduh file terlebih dahulu agar bisa dibagikan...'),
+              ),
+            );
+          }
+        }
+        break;
+      case FileAction.rename:
+        final next = await _askTextDialog('Ganti Nama File', file.displayName);
+        if (next != null && next.trim().isNotEmpty) {
+          await backend.driveRepository.renameFile(file, next);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+        }
+        break;
+      case FileAction.delete:
+        await backend.driveRepository.deleteFile(file);
+        ref.read(driveRefreshTickProvider.notifier).state++;
+        break;
+    }
+  }
+
+  Future<String?> _askTextDialog(String title, String hint) async {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: hint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final files = widget.testFiles ?? const [];
-    final folders = widget.testFolders ?? const [];
+    final files = widget.testFiles ??
+        ref.watch(driveFilesProvider).valueOrNull ??
+        const <DriveFile>[];
+    final folders = widget.testFolders ??
+        ref.watch(driveFoldersProvider).valueOrNull ??
+        const <DriveFolder>[];
+    final activities = widget.backend != null
+        ? (ref.watch(driveActivitiesProvider).valueOrNull ??
+            const <ActivityEvent>[])
+        : const <ActivityEvent>[];
 
     return Scaffold(
       key: _scaffoldKey,
@@ -73,17 +243,29 @@ class _DriveShellState extends State<DriveShell> {
                 ),
               ),
               const Divider(),
+              ListTile(
+                leading: const Icon(Icons.sync),
+                title: const Text('Sinkronkan sekarang'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _syncAll();
+                },
+              ),
               const ListTile(
                 leading: Icon(Icons.storage_outlined),
-                title: Text('Storage & Cache'),
+                title: Text('Penyimpanan & Cache'),
               ),
               const ListTile(
                 leading: Icon(Icons.settings_outlined),
-                title: Text('Settings'),
+                title: Text('Pengaturan'),
               ),
-              const ListTile(
-                leading: Icon(Icons.logout),
-                title: Text('Sign out'),
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('Keluar'),
+                onTap: () async {
+                  Navigator.of(context).pop();
+                  await widget.backend?.authRepository.logout();
+                },
               ),
             ],
           ),
@@ -120,7 +302,7 @@ class _DriveShellState extends State<DriveShell> {
                       ),
                       const Expanded(
                         child: Text(
-                          'Search in Drive',
+                          'Cari di Drive',
                           style: TextStyle(
                             fontSize: 16,
                             color: DriveTheme.textSecondary,
@@ -148,16 +330,26 @@ class _DriveShellState extends State<DriveShell> {
               child: IndexedStack(
                 index: _selectedTab,
                 children: [
-                  HomeTab(files: files, activities: const []),
+                  HomeTab(
+                    files: files,
+                    activities: activities,
+                    onFileAction: _handleFileAction,
+                  ),
                   StarredTab(
                     files: files.where((f) => f.isStarred).toList(),
+                    onFileAction: _handleFileAction,
                   ),
                   OfflineTab.forTest(
                     files: files
                         .where((f) => f.transferStatus != TransferStatus.none)
                         .toList(),
+                    onRetry: (f) => widget.backend?.driveRepository.downloadFile(f),
                   ),
-                  FilesTab(folders: folders, files: files),
+                  FilesTab(
+                    folders: folders,
+                    files: files,
+                    onFileAction: _handleFileAction,
+                  ),
                 ],
               ),
             ),
@@ -174,7 +366,7 @@ class _DriveShellState extends State<DriveShell> {
             backgroundColor: DriveTheme.cameraFabColor,
             foregroundColor: DriveTheme.textPrimary,
             elevation: 3,
-            onPressed: widget.onCameraTap ?? () {},
+            onPressed: () => _handleCameraUpload(folders),
             child: const Icon(Icons.photo_camera_outlined),
           ),
           const SizedBox(height: 14),
@@ -188,11 +380,11 @@ class _DriveShellState extends State<DriveShell> {
             ),
             onPressed: () async {
               final opt = await NewItemSheet.show(context);
-              if (opt != null) widget.onNewItemTap?.call(opt);
+              if (opt != null) await _handleNewItem(opt, folders);
             },
             icon: const Icon(Icons.add),
             label: const Text(
-              'New',
+              'Baru',
               style: TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
@@ -205,12 +397,12 @@ class _DriveShellState extends State<DriveShell> {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: 'Home',
+            label: 'Beranda',
           ),
           NavigationDestination(
             icon: Icon(Icons.star_outline),
             selectedIcon: Icon(Icons.star),
-            label: 'Starred',
+            label: 'Berbintang',
           ),
           NavigationDestination(
             icon: Icon(Icons.offline_pin_outlined),
@@ -220,7 +412,7 @@ class _DriveShellState extends State<DriveShell> {
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
             selectedIcon: Icon(Icons.folder),
-            label: 'Files',
+            label: 'File',
           ),
         ],
       ),

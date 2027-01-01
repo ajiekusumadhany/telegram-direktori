@@ -20,7 +20,7 @@ class StarredTab extends StatelessWidget {
     if (files.isEmpty) {
       return const Center(
         child: Text(
-          'No starred files',
+          'Belum ada file berbintang',
           style: TextStyle(color: DriveTheme.textSecondary),
         ),
       );
