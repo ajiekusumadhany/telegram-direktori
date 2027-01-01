@@ -16,6 +16,16 @@ typedef _TdSendDart = void Function(int clientId, Pointer<Utf8> request);
 typedef _TdReceiveNative = Pointer<Utf8> Function(Double timeout);
 typedef _TdReceiveDart = Pointer<Utf8> Function(double timeout);
 
+class TdlibException implements Exception {
+  final int code;
+  final String message;
+
+  TdlibException(this.code, this.message);
+
+  @override
+  String toString() => 'Telegram error ($code): $message';
+}
+
 class TdlibFfiClient implements TdlibClient {
   final _updatesController = StreamController<Map<String, dynamic>>.broadcast();
   final Map<String, Completer<Map<String, dynamic>>> _pending = {};
@@ -114,7 +124,20 @@ class TdlibFfiClient implements TdlibClient {
     } finally {
       calloc.free(ptr);
     }
-    return completer.future;
+    final response = await completer.future.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        _pending.remove(extra);
+        throw TdlibException(408, 'Koneksi ke Telegram timeout. Periksa internet Anda.');
+      },
+    );
+    if (response['@type'] == 'error') {
+      throw TdlibException(
+        (response['code'] as num?)?.toInt() ?? 0,
+        (response['message'] as String?) ?? 'Terjadi kesalahan pada Telegram',
+      );
+    }
+    return response;
   }
 
   @override
