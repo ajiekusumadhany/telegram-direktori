@@ -6,9 +6,6 @@
   <p>
     <strong>Turn your own Telegram account into an unlimited, private Material 3 cloud drive.</strong>
   </p>
-  <p>
-    Inspired by <a href="https://github.com/caamer20/Telegram-Drive">caamer20/Telegram-Drive</a> — built natively for mobile with <strong>Flutter</strong> &amp; <strong>TDLib</strong>.
-  </p>
 
   <p>
     <img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" alt="Flutter" />
