@@ -8,6 +8,7 @@
   </p>
 
   <p>
+    <a href="https://github.com/ajiekusumadhany/telegram-direktori/actions/workflows/build-apk.yml"><img src="https://github.com/ajiekusumadhany/telegram-direktori/actions/workflows/build-apk.yml/badge.svg" alt="Build Android APK" /></a>
     <img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" alt="Flutter" />
     <img src="https://img.shields.io/badge/Telegram-TDLib-26A5E4?logo=telegram&logoColor=white" alt="TDLib" />
     <img src="https://img.shields.io/badge/Design-Material%203-4285F4" alt="Material 3" />
@@ -52,6 +53,16 @@ Flutter UI (Material 3 + Riverpod)
 
 - **Kredensial Terenkripsi:** `api_id`, `api_hash`, dan kunci enkripsi database TDLib disimpan di penyimpanan aman bawaan OS (`flutter_secure_storage`), tidak pernah disimpan dalam bentuk teks biasa atau di-commit ke Git.
 - **Sinkronisasi Non-Blocking:** TDLib berjalan di Dart isolate terpisah; sinkronisasi ulang dari Telegram tetap mempertahankan status bintang, judul kustom, dan path offline lokal Anda.
+
+---
+
+## Download APK
+
+File APK Android di-build otomatis melalui GitHub Actions pada setiap update di branch `main`:
+
+1. Buka halaman **[GitHub Actions — Build Android APK](https://github.com/ajiekusumadhany/telegram-direktori/actions/workflows/build-apk.yml)**.
+2. Klik workflow run terbaru yang berstatus hijau (**✓**).
+3. Scroll ke bagian **Artifacts** di paling bawah, lalu unduh **`telegram-drive-apk`** (berisi `app-release.apk`).
 
 ---
 
