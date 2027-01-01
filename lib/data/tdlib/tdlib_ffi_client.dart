@@ -79,12 +79,16 @@ class TdlibFfiClient implements TdlibClient {
     await send({
       '@type': 'setTdlibParameters',
       'database_directory': dbDir,
+      'files_directory': dbDir,
+      'use_file_database': true,
+      'use_chat_info_database': true,
       'use_message_database': true,
       'use_secret_chats': false,
       'api_id': creds.apiId,
       'api_hash': creds.apiHash,
-      'system_language_code': 'en',
+      'system_language_code': 'id',
       'device_model': Platform.operatingSystem,
+      'system_version': Platform.operatingSystemVersion,
       'application_version': '1.0.0',
       'database_encryption_key': base64Encode(utf8.encode(encryptionKey)),
     });

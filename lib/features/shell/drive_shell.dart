@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/models/drive_file.dart';
 import '../../core/models/drive_folder.dart';
@@ -256,16 +258,30 @@ class _DriveShellState extends ConsumerState<DriveShell> {
           }
           break;
         case NewItemOption.uploadFile:
-          final res = await FilePicker.platform.pickFiles();
-          final path = res?.files.single.path;
-          if (path == null) return;
+          final res = await FilePicker.platform.pickFiles(withData: true);
+          final picked = res?.files.singleOrNull;
+          if (picked == null) return;
+          String? uploadPath = picked.path;
+          if (uploadPath == null ||
+              uploadPath.trim().isEmpty ||
+              !File(uploadPath).existsSync()) {
+            final bytes = picked.bytes;
+            if (bytes == null) {
+              _showMessage('File tidak dapat dibaca oleh aplikasi');
+              return;
+            }
+            final tmpDir = await getTemporaryDirectory();
+            final tmpFile = File(p.join(tmpDir.path, picked.name));
+            await tmpFile.writeAsBytes(bytes, flush: true);
+            uploadPath = tmpFile.path;
+          }
           final chatId = await _resolveTargetChatId(folders);
           if (chatId == null) {
             _showMessage('Gagal menemukan Pesan Tersimpan di akun Telegram');
             return;
           }
           _showMessage('Mengupload file ke Telegram...');
-          await backend.driveRepository.uploadFile(chatId, path);
+          await backend.driveRepository.uploadFile(chatId, uploadPath);
           await Future.delayed(const Duration(seconds: 2));
           await _syncAll(showFeedback: false);
           _showMessage('File berhasil dikirim ke Telegram');

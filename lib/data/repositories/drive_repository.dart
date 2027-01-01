@@ -183,21 +183,26 @@ class DriveRepository {
   }
 
   Future<void> uploadFile(int chatId, String localPath) async {
+    final trimmed = localPath.trim();
+    if (trimmed.isEmpty || !await _fileExists(trimmed)) {
+      throw Exception('File lokal tidak ditemukan atau tidak bisa dibaca');
+    }
     await _tdlib.send({
       '@type': 'sendMessage',
       'chat_id': chatId,
       'input_message_content': {
         '@type': 'inputMessageDocument',
-        'document': {'@type': 'inputFileLocal', 'path': localPath},
+        'document': {'@type': 'inputFileLocal', 'path': trimmed},
+        'disable_content_type_detection': false,
       },
     });
-    final fileName = localPath.split(RegExp(r'[/\\]')).last;
+    final fileName = trimmed.split(RegExp(r'[/\\]')).last;
     await _db.logActivity(
       ActivityEvent(
         chatId: chatId,
         messageId: 0,
         fileName: fileName,
-        action: 'You uploaded',
+        action: 'Anda mengupload',
         timestamp: DateTime.now(),
       ),
     );
