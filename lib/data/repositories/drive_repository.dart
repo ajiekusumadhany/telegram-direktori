@@ -47,10 +47,33 @@ class DriveRepository {
       _db.updateTransferByTdFileId(id, status, progress, path);
     } else if (type == 'updateNewMessage') {
       final msg = event['message'] as Map<String, dynamic>?;
-      if (msg == null) return;
+      if (msg == null || msg['sending_state'] != null) return;
       final mapped = TelegramMessageMapper.mapMessage(msg);
       if (mapped != null) {
         _db.upsertFilesPreservingLocal([mapped]);
+      }
+    } else if (type == 'updateMessageSendSucceeded') {
+      final msg = event['message'] as Map<String, dynamic>?;
+      final oldId = (event['old_message_id'] as num?)?.toInt();
+      if (msg != null) {
+        final chatId = (msg['chat_id'] as num?)?.toInt();
+        if (chatId != null && oldId != null) {
+          _db.deleteFile(chatId, oldId);
+        }
+        final mapped = TelegramMessageMapper.mapMessage(msg);
+        if (mapped != null) {
+          _db.upsertFilesPreservingLocal([mapped]);
+        }
+      }
+    } else if (type == 'updateDeleteMessages') {
+      final isPermanent = (event['is_permanent'] as bool?) ?? false;
+      final chatId = (event['chat_id'] as num?)?.toInt();
+      final ids = event['message_ids'] as List<dynamic>?;
+      if (isPermanent && chatId != null && ids != null) {
+        for (final rawId in ids) {
+          final id = (rawId as num?)?.toInt();
+          if (id != null) _db.deleteFile(chatId, id);
+        }
       }
     }
   }
