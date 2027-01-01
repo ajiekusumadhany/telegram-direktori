@@ -58,11 +58,10 @@ Flutter UI (Material 3 + Riverpod)
 
 ## Download APK
 
-File APK Android di-build otomatis melalui GitHub Actions pada setiap update di branch `main`:
+File APK Android di-build dan dirilis otomatis melalui GitHub Actions pada setiap update di branch `main`:
 
-1. Buka halaman **[GitHub Actions — Build Android APK](https://github.com/ajiekusumadhany/telegram-direktori/actions/workflows/build-apk.yml)**.
-2. Klik workflow run terbaru yang berstatus hijau (**✓**).
-3. Scroll ke bagian **Artifacts** di paling bawah, lalu unduh **`telegram-drive-apk`** (berisi `app-release.apk`).
+- **Download Langsung (Tanpa Login GitHub):** Buka halaman **[GitHub Releases](https://github.com/ajiekusumadhany/telegram-direktori/releases/latest)** lalu unduh `app-release.apk`.
+- **Via GitHub Actions:** Buka **[Build Android APK](https://github.com/ajiekusumadhany/telegram-direktori/actions/workflows/build-apk.yml)** → klik run terbaru → unduh artifact **`telegram-drive-apk`**.
 
 ---
 
