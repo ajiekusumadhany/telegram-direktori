@@ -192,12 +192,23 @@ class DriveRepository {
       throw Exception('File kosong (0 byte) tidak bisa diupload');
     }
     try {
+      final uploaded = await _tdlib.send({
+        '@type': 'preliminaryUploadFile',
+        'file': {'@type': 'inputFileLocal', 'path': trimmed},
+        'file_type': {'@type': 'fileTypeDocument'},
+        'priority': 16,
+      });
+      final fileId = (uploaded['id'] as num?)?.toInt();
+      final docInput = fileId != null
+          ? {'@type': 'inputFileId', 'id': fileId}
+          : {'@type': 'inputFileLocal', 'path': trimmed};
+
       await _tdlib.send({
         '@type': 'sendMessage',
         'chat_id': chatId,
         'input_message_content': {
           '@type': 'inputMessageDocument',
-          'document': {'@type': 'inputFileLocal', 'path': trimmed},
+          'document': docInput,
           'disable_content_type_detection': false,
         },
       });
