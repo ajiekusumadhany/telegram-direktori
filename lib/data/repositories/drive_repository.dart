@@ -327,13 +327,13 @@ class DriveRepository {
   }
 
   Future<void> deleteFile(DriveFile file) async {
+    await _db.deleteFile(file.chatId, file.messageId);
     await _tdlib.send({
       '@type': 'deleteMessages',
       'chat_id': file.chatId,
       'message_ids': [file.messageId],
       'revoke': true,
     });
-    await _db.deleteFile(file.chatId, file.messageId);
     await _db.logActivity(
       ActivityEvent(
         chatId: file.chatId,

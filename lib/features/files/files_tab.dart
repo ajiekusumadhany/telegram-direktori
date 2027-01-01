@@ -28,12 +28,17 @@ class FilesTab extends StatefulWidget {
 
 class _FilesTabState extends State<FilesTab> {
   DriveFolder? _activeFolder;
+  final Set<String> _dismissedKeys = {};
 
   @override
   Widget build(BuildContext context) {
     if (_activeFolder != null) {
       final folderFiles = widget.files
-          .where((f) => f.chatId == _activeFolder!.chatId)
+          .where(
+            (f) =>
+                f.chatId == _activeFolder!.chatId &&
+                !_dismissedKeys.contains('${f.chatId}_${f.messageId}'),
+          )
           .toList();
       return Column(
         children: [
@@ -79,8 +84,13 @@ class _FilesTabState extends State<FilesTab> {
                             widget.onFileAction?.call(f, action);
                           }
                         },
-                        onDelete: () =>
-                            widget.onFileAction?.call(f, FileAction.delete),
+                        onDelete: () {
+                          setState(
+                            () => _dismissedKeys
+                                .add('${f.chatId}_${f.messageId}'),
+                          );
+                          widget.onFileAction?.call(f, FileAction.delete);
+                        },
                       );
                     },
                   ),

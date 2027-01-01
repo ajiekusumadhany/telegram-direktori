@@ -5,7 +5,7 @@ import '../preview/file_preview_screen.dart';
 import '../widgets/file_actions_sheet.dart';
 import '../widgets/file_list_tile.dart';
 
-class StarredTab extends StatelessWidget {
+class StarredTab extends StatefulWidget {
   final List<DriveFile> files;
   final void Function(DriveFile file, FileAction action)? onFileAction;
   final void Function(DriveFile file)? onOpenFile;
@@ -18,8 +18,18 @@ class StarredTab extends StatelessWidget {
   });
 
   @override
+  State<StarredTab> createState() => _StarredTabState();
+}
+
+class _StarredTabState extends State<StarredTab> {
+  final Set<String> _dismissedKeys = {};
+
+  @override
   Widget build(BuildContext context) {
-    if (files.isEmpty) {
+    final visibleFiles = widget.files
+        .where((f) => !_dismissedKeys.contains('${f.chatId}_${f.messageId}'))
+        .toList();
+    if (visibleFiles.isEmpty) {
       return const Center(
         child: Text(
           'Belum ada file berbintang',
@@ -30,21 +40,24 @@ class StarredTab extends StatelessWidget {
 
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 120),
-      itemCount: files.length,
+      itemCount: visibleFiles.length,
       itemBuilder: (ctx, i) {
-        final f = files[i];
+        final f = visibleFiles[i];
         return FileListTile(
           file: f,
-          onTap: () => onOpenFile != null
-              ? onOpenFile!(f)
+          onTap: () => widget.onOpenFile != null
+              ? widget.onOpenFile!(f)
               : Navigator.of(ctx).push(
                   MaterialPageRoute(builder: (_) => FilePreviewScreen(file: f)),
                 ),
           onMoreTap: () async {
             final action = await FileActionsSheet.show(ctx, f);
-            if (action != null) onFileAction?.call(f, action);
+            if (action != null) widget.onFileAction?.call(f, action);
           },
-          onDelete: () => onFileAction?.call(f, FileAction.delete),
+          onDelete: () {
+            setState(() => _dismissedKeys.add('${f.chatId}_${f.messageId}'));
+            widget.onFileAction?.call(f, FileAction.delete);
+          },
         );
       },
     );

@@ -29,6 +29,7 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   bool _isGrid = false;
+  final Set<String> _dismissedKeys = {};
 
   @override
   void initState() {
@@ -72,7 +73,10 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   }
 
   Widget _buildSuggestedView() {
-    if (widget.files.isEmpty) {
+    final visibleFiles = widget.files
+        .where((f) => !_dismissedKeys.contains('${f.chatId}_${f.messageId}'))
+        .toList();
+    if (visibleFiles.isEmpty) {
       return const Center(
         child: Text(
           'Belum ada file.\nKetuk + Baru atau Kamera untuk upload.',
@@ -118,9 +122,9 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
                     mainAxisSpacing: 12,
                     childAspectRatio: 1.05,
                   ),
-                  itemCount: widget.files.length,
+                  itemCount: visibleFiles.length,
                   itemBuilder: (ctx, i) {
-                    final f = widget.files[i];
+                    final f = visibleFiles[i];
                     return FileGridCard(
                       file: f,
                       onTap: () => _openPreview(ctx, f),
@@ -130,15 +134,19 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: 120),
-                  itemCount: widget.files.length,
+                  itemCount: visibleFiles.length,
                   itemBuilder: (ctx, i) {
-                    final f = widget.files[i];
+                    final f = visibleFiles[i];
                     return FileListTile(
                       file: f,
                       onTap: () => _openPreview(ctx, f),
                       onMoreTap: () => _openActions(ctx, f),
-                      onDelete: () =>
-                          widget.onFileAction?.call(f, FileAction.delete),
+                      onDelete: () {
+                        setState(
+                          () => _dismissedKeys.add('${f.chatId}_${f.messageId}'),
+                        );
+                        widget.onFileAction?.call(f, FileAction.delete);
+                      },
                     );
                   },
                 ),
