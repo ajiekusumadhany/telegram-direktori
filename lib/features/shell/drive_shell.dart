@@ -58,10 +58,18 @@ class _DriveShellState extends ConsumerState<DriveShell> {
   Future<void> _syncAll() async {
     final backend = widget.backend;
     if (backend == null) return;
-    await backend.driveRepository.syncSavedMessagesAndChannels();
-    await backend.driveRepository.verifyOfflineFiles();
-    if (mounted) {
-      ref.read(driveRefreshTickProvider.notifier).state++;
+    try {
+      await backend.driveRepository.syncSavedMessagesAndChannels();
+      await backend.driveRepository.verifyOfflineFiles();
+      if (mounted) {
+        ref.read(driveRefreshTickProvider.notifier).state++;
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal sinkronisasi: $e')),
+        );
+      }
     }
   }
 
