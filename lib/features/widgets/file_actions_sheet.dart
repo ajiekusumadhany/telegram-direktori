@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/drive_file.dart';
 import 'file_list_tile.dart';
 
-enum FileAction { open, downloadOffline, toggleStar, share, rename, delete }
+enum FileAction { open, downloadOffline, toggleStar, share, rename, move, delete }
 
 class FileActionsSheet extends StatelessWidget {
   final DriveFile file;
@@ -74,6 +74,11 @@ class FileActionsSheet extends StatelessWidget {
             leading: const Icon(Icons.drive_file_rename_outline),
             title: const Text('Ganti nama'),
             onTap: () => onAction(FileAction.rename),
+          ),
+          ListTile(
+            leading: const Icon(Icons.drive_file_move_outlined),
+            title: const Text('Pindahkan ke folder'),
+            onTap: () => onAction(FileAction.move),
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Colors.red),

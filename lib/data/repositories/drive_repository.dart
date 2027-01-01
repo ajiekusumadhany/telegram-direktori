@@ -275,6 +275,34 @@ class DriveRepository {
     );
   }
 
+  Future<void> moveFile(DriveFile file, int targetChatId) async {
+    if (file.chatId == targetChatId) return;
+    await _tdlib.send({
+      '@type': 'forwardMessages',
+      'chat_id': targetChatId,
+      'from_chat_id': file.chatId,
+      'message_ids': [file.messageId],
+      'send_copy': true,
+      'remove_caption': false,
+    });
+    await _tdlib.send({
+      '@type': 'deleteMessages',
+      'chat_id': file.chatId,
+      'message_ids': [file.messageId],
+      'revoke': true,
+    });
+    await _db.deleteFile(file.chatId, file.messageId);
+    await _db.logActivity(
+      ActivityEvent(
+        chatId: targetChatId,
+        messageId: 0,
+        fileName: file.displayName,
+        action: 'Anda memindahkan',
+        timestamp: DateTime.now(),
+      ),
+    );
+  }
+
   Future<void> deleteFile(DriveFile file) async {
     await _tdlib.send({
       '@type': 'deleteMessages',

@@ -366,6 +366,54 @@ class _DriveShellState extends ConsumerState<DriveShell> {
             ref.read(driveRefreshTickProvider.notifier).state++;
           }
           break;
+        case FileAction.move:
+          final allFolders = await backend.db.getFolders();
+          final targets =
+              allFolders.where((f) => f.chatId != file.chatId).toList();
+          if (targets.isEmpty) {
+            _showMessage('Buat folder lain terlebih dahulu di tab File');
+            break;
+          }
+          if (!mounted) break;
+          final picked = await showDialog<DriveFolder>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('Pindahkan ke folder'),
+              children: targets
+                  .map(
+                    (folder) => SimpleDialogOption(
+                      onPressed: () => Navigator.of(ctx).pop(folder),
+                      child: Row(
+                        children: [
+                          Icon(
+                            folder.isSavedMessages
+                                ? Icons.bookmark
+                                : Icons.folder,
+                            color: DriveTheme.folderGray,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              folder.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          );
+          if (picked != null) {
+            _showMessage('Memindahkan ke ${picked.title}...');
+            await backend.driveRepository.moveFile(file, picked.chatId);
+            await Future.delayed(const Duration(seconds: 2));
+            await _syncAll(showFeedback: false);
+            _showMessage('File dipindahkan ke ${picked.title}');
+          }
+          break;
         case FileAction.delete:
           await backend.driveRepository.deleteFile(file);
           ref.read(driveRefreshTickProvider.notifier).state++;
