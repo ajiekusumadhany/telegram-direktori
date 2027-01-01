@@ -4,7 +4,7 @@
   <img src="logo.png" alt="Telegram Drive Logo" width="84" />
   <h1>Telegram Drive</h1>
   <p>
-    <strong>Turn your own Telegram account into an unlimited, private Material 3 cloud drive.</strong>
+    <strong>Jadikan akun Telegram Anda sebagai cloud drive pribadi bergaya Material 3 tanpa batas penyimpanan.</strong>
   </p>
 
   <p>
@@ -17,66 +17,66 @@
 
 ---
 
-## Why Telegram Drive?
+## Mengapa Telegram Drive?
 
-Most cloud storage apps charge monthly subscriptions or store your files on third-party servers. **Telegram Drive** connects your phone **directly to Telegram's servers** using your own `api_id` and `api_hash`—giving you a clean, Google Drive-inspired mobile experience on top of your *Saved Messages* and private channels.
+Kebanyakan layanan penyimpanan awan membutuhkan biaya langganan bulanan atau menyimpan file Anda di server pihak ketiga. **Telegram Drive** menghubungkan HP Anda **langsung ke server Telegram** menggunakan `api_id` dan `api_hash` milik Anda sendiri—menghadirkan tampilan mobile yang bersih ala Google Drive di atas *Saved Messages* dan *private channel* Telegram Anda.
 
-- **Zero Central Servers:** Your files, session, and credentials stay strictly between your device and Telegram.
-- **Bring Your Own Account:** Anyone can clone or install the app and sign in with their own Telegram credentials from `my.telegram.org`.
-- **Familiar Material 3 UI:** Built to feel instantly intuitive—search pill bar, `Suggested` & `Activity` feeds, list/grid views, colored file-type badges, and quick Camera / `+ New` actions.
+- **Tanpa Server Pusat:** File, sesi login, dan kredensial hanya berada di perangkat Anda dan Telegram.
+- **Pakai Akun Sendiri:** Siapa saja bisa meng-clone atau menginstal aplikasi ini dan login langsung dengan kredensial Telegram dari `my.telegram.org`.
+- **UI Material 3 yang Familier:** Dilengkapi *search pill bar*, tab `Suggested` & `Activity`, tampilan List/Grid, ikon berwarna sesuai tipe file, serta tombol cepat **Camera** dan **`+ New`**.
 
 ---
 
-## Features
+## Fitur Utama
 
-| Area | What You Get |
+| Bagian | Kemampuan |
 | :--- | :--- |
-| **Home (`Suggested` & `Activity`)** | Quick access to recently opened/uploaded files plus a local chronological activity feed, with a **List / Grid** view toggle. |
-| **Starred** | Bookmark important files locally for instant one-tap access. |
-| **Offline & Transfers** | Download files to device storage for offline access, monitor transfer progress, and retry failed transfers cleanly. |
-| **Files** | Browse **Saved Messages** (personal root) and your private Telegram channels as 1-level Drive folders. Create new private-channel folders directly from `+ New`. |
-| **Smart Content Filtering** | Automatically indexes documents, photos, videos, and audio while filtering out text chats, stickers, and voice notes. |
-| **Quick Capture & Upload** | Green circular **Camera** FAB for instant photo uploads and **`+ New`** pill FAB for folders, documents, and media. |
-| **File Actions** | Preview locally, download for offline use, star/unstar, rename locally, share via native Android Share Sheet, or delete. |
+| **Home (`Suggested` & `Activity`)** | Akses cepat ke file yang baru dibuka atau diupload, plus riwayat aktivitas lokal beserta tombol ubah tampilan **List / Grid**. |
+| **Starred** | Tandai file penting secara lokal agar mudah diakses kembali dalam satu ketukan. |
+| **Offline & Transfers** | Unduh file ke penyimpanan HP untuk akses tanpa internet, pantau progres transfer, dan coba ulang transfer yang gagal. |
+| **Files** | Jelajahi **Saved Messages** (root pribadi) dan *private channel* Telegram sebagai folder Drive 1-level. Buat folder channel baru langsung dari tombol `+ New`. |
+| **Filter Konten Cerdas** | Mengindeks dokumen, foto, video, dan audio secara otomatis sambil menyaring chat teks biasa, stiker, dan voice note. |
+| **Kamera & Upload Cepat** | FAB **Camera** hijau untuk langsung memotret & mengupload, serta FAB **`+ New`** untuk membuat folder, upload file, atau foto/video. |
+| **Menu Aksi File** | Pratinjau file lokal, unduh untuk mode offline, tambah/hapus bintang, ganti nama lokal, bagikan lewat Android Share Sheet, atau hapus. |
 
 ---
 
-## Architecture & Security
+## Arsitektur & Keamanan
 
 ```text
 Flutter UI (Material 3 + Riverpod)
-   ├── SecureCredsStore (flutter_secure_storage)  ──▶ Stores api_id, api_hash & DB key
-   ├── DriveDatabase (SQLite / sqflite)           ──▶ Local file index, stars, renames & activity
-   └── TdlibFfiClient (Dart FFI Isolate)          ──▶ Direct MTProto connection via libtdjson.so
+   ├── SecureCredsStore (flutter_secure_storage)  ──▶ Menyimpan api_id, api_hash & kunci DB
+   ├── DriveDatabase (SQLite / sqflite)           ──▶ Indeks file lokal, bintang, rename & aktivitas
+   └── TdlibFfiClient (Dart FFI Isolate)          ──▶ Koneksi MTProto langsung via libtdjson.so
 ```
 
-- **Encrypted Credentials:** `api_id`, `api_hash`, and the local TDLib database encryption key are stored in OS-backed secure storage (`flutter_secure_storage`), never in plaintext or in git.
-- **Non-Blocking Sync:** TDLib runs in a dedicated Dart isolate; re-syncing from Telegram preserves your local stars, custom titles, and offline paths.
+- **Kredensial Terenkripsi:** `api_id`, `api_hash`, dan kunci enkripsi database TDLib disimpan di penyimpanan aman bawaan OS (`flutter_secure_storage`), tidak pernah disimpan dalam bentuk teks biasa atau di-commit ke Git.
+- **Sinkronisasi Non-Blocking:** TDLib berjalan di Dart isolate terpisah; sinkronisasi ulang dari Telegram tetap mempertahankan status bintang, judul kustom, dan path offline lokal Anda.
 
 ---
 
-## Getting Started
+## Memulai
 
-### 1. Get Your Telegram API Keys
-1. Visit **[my.telegram.org](https://my.telegram.org)** and sign in with your phone number.
-2. Open **API development tools** and create an application.
-3. Copy your **`api_id`** and **`api_hash`**.
-   > **Security note:** Never commit your `api_id` or `api_hash` to GitHub. You enter them inside the app's onboarding screen on first launch.
+### 1. Ambil API Key Telegram Anda
+1. Buka **[my.telegram.org](https://my.telegram.org)** dan login menggunakan nomor Telegram Anda.
+2. Masuk ke menu **API development tools** lalu buat aplikasi baru.
+3. Salin **`api_id`** dan **`api_hash`** Anda.
+   > **Catatan keamanan:** Jangan pernah meng-commit `api_id` atau `api_hash` ke GitHub. Kredensial ini dimasukkan langsung di layar onboarding aplikasi saat pertama kali dijalankan.
 
-### 2. Clone & Install Dependencies
+### 2. Clone & Install Dependensi
 ```bash
 git clone https://github.com/ajiekusumadhany/telegram-direktori.git
 cd telegram-direktori
 flutter pub get
 ```
 
-### 3. Run Tests
+### 3. Jalankan Unit & Widget Test
 ```bash
 flutter test
 ```
 
-### 4. Add TDLib Native Library (Android)
-Download or build `libtdjson.so` for Android ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and place them in:
+### 4. Tambahkan Library Native TDLib (Android)
+Unduh atau kompilasi `libtdjson.so` untuk arsitektur Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) dan letakkan di:
 ```text
 android/app/src/main/jniLibs/
 ├── arm64-v8a/libtdjson.so
@@ -84,44 +84,44 @@ android/app/src/main/jniLibs/
 └── x86_64/libtdjson.so
 ```
 
-### 5. Run on Your Phone
+### 5. Jalankan di HP
 ```bash
 flutter run
 ```
 
 ---
 
-## Project Structure
+## Struktur Proyek
 
 ```text
 lib/
 ├── core/
 │   ├── models/          # DriveFile, DriveFolder, ActivityEvent
 │   ├── storage/         # SecureCredsStore (flutter_secure_storage)
-│   └── theme/           # Material 3 DriveTheme tokens
+│   └── theme/           # Token warna Material 3 DriveTheme
 ├── data/
-│   ├── local/           # SQLite DriveDatabase
+│   ├── local/           # Database SQLite DriveDatabase
 │   ├── repositories/    # AuthRepository & DriveRepository
 │   └── tdlib/           # TdlibClient, TdlibFfiClient, TelegramMessageMapper
 └── features/
-    ├── auth/            # Onboarding (api_id, api_hash, phone, OTP, 2FA)
-    ├── files/           # Saved Messages & private channel folders
-    ├── home/            # Suggested & Activity tabs + list/grid toggle
-    ├── offline/         # Offline files & transfer status
-    ├── preview/         # Local file preview screen
+    ├── auth/            # Onboarding (api_id, api_hash, nomor HP, OTP, 2FA)
+    ├── files/           # Saved Messages & folder private channel
+    ├── home/            # Tab Suggested & Activity + tombol List/Grid
+    ├── offline/         # File offline & status transfer
+    ├── preview/         # Layar pratinjau file lokal
     ├── search/          # DriveSearchDelegate
-    ├── shell/           # DriveShell, search pill, drawer, dual FABs
-    ├── starred/         # Starred files tab
+    ├── shell/           # DriveShell, search pill, drawer, dual FAB
+    ├── starred/         # Tab file berbintang
     └── widgets/         # FileListTile, FileGridCard, FileActionsSheet
 ```
 
 ---
 
-## Contributing
+## Kontribusi
 
-Contributions, issues, and feature requests are welcome! Feel free to fork the repository and open a Pull Request.
+Kontribusi, laporan bug, dan permintaan fitur sangat terbuka! Silakan fork repositori ini dan ajukan Pull Request.
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feat/amazing-feature`)
-3. Run `flutter test` to ensure all tests pass
-4. Commit and push your changes, then open a Pull Request
+1. Fork proyek ini
+2. Buat branch fitur baru (`git checkout -b feat/fitur-baru`)
+3. Jalankan `flutter test` untuk memastikan semua test lulus
+4. Commit dan push perubahan Anda, lalu buat Pull Request
