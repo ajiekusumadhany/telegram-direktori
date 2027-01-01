@@ -17,6 +17,7 @@ class FileActionsSheet extends StatelessWidget {
   static Future<FileAction?> show(BuildContext context, DriveFile file) {
     return showModalBottomSheet<FileAction>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => FileActionsSheet(
         file: file,
@@ -28,9 +29,10 @@ class FileActionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           ListTile(
             leading: DriveFileIcon(type: file.type),
             title: Text(
@@ -87,6 +89,7 @@ class FileActionsSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        ),
       ),
     );
   }
