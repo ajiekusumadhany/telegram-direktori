@@ -79,6 +79,8 @@ class _FilesTabState extends State<FilesTab> {
                             widget.onFileAction?.call(f, action);
                           }
                         },
+                        onDelete: () =>
+                            widget.onFileAction?.call(f, FileAction.delete),
                       );
                     },
                   ),

@@ -44,6 +44,7 @@ class StarredTab extends StatelessWidget {
             final action = await FileActionsSheet.show(ctx, f);
             if (action != null) onFileAction?.call(f, action);
           },
+          onDelete: () => onFileAction?.call(f, FileAction.delete),
         );
       },
     );

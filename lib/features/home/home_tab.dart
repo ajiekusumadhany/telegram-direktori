@@ -137,6 +137,8 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
                       file: f,
                       onTap: () => _openPreview(ctx, f),
                       onMoreTap: () => _openActions(ctx, f),
+                      onDelete: () =>
+                          widget.onFileAction?.call(f, FileAction.delete),
                     );
                   },
                 ),

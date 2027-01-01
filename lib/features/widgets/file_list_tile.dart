@@ -40,6 +40,7 @@ class FileListTile extends StatelessWidget {
   final String? subtitleOverride;
   final VoidCallback? onTap;
   final VoidCallback? onMoreTap;
+  final VoidCallback? onDelete;
 
   const FileListTile({
     super.key,
@@ -47,6 +48,7 @@ class FileListTile extends StatelessWidget {
     this.subtitleOverride,
     this.onTap,
     this.onMoreTap,
+    this.onDelete,
   });
 
   @override
@@ -54,8 +56,9 @@ class FileListTile extends StatelessWidget {
     final dateText = DateFormat('d MMM yyyy').format(file.createdAt);
     final subtitle = subtitleOverride ?? 'Anda mengupload · $dateText';
 
-    return InkWell(
+    final tile = InkWell(
       onTap: onTap,
+      onLongPress: onMoreTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
@@ -122,6 +125,57 @@ class FileListTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    if (onDelete == null) return tile;
+
+    return Dismissible(
+      key: ValueKey('file_${file.chatId}_${file.messageId}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: DriveTheme.pdfRed,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Hapus',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(width: 8),
+            Icon(Icons.delete_outline, color: Colors.white),
+          ],
+        ),
+      ),
+      confirmDismiss: (_) async {
+        return await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Hapus file?'),
+                content: Text('Hapus "${file.displayName}" dari Telegram?'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text('Batal'),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DriveTheme.pdfRed,
+                    ),
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: const Text('Hapus'),
+                  ),
+                ],
+              ),
+            ) ??
+            false;
+      },
+      onDismissed: (_) => onDelete!(),
+      child: tile,
     );
   }
 }
