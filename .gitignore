@@ -27,6 +27,7 @@ ios/.symlinks/
 .env.*
 *.tdlib/
 tdlib_db/
+docs/
 
 # IDE
 .idea/

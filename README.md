@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="logo.png" alt="Telegram Drive Logo" width="104" />
+  <img src="banner-github.png" alt="Telegram Drive Banner" width="100%" />
+  <br /><br />
+  <img src="logo.png" alt="Telegram Drive Logo" width="84" />
   <h1>Telegram Drive</h1>
   <p>
     <strong>Turn your own Telegram account into an unlimited, private Material 3 cloud drive.</strong>
