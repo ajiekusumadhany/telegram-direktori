@@ -58,6 +58,7 @@ class TelegramDriveApp extends ConsumerWidget {
           onSubmitPhone: backend.authRepository.submitPhone,
           onSubmitCode: backend.authRepository.submitCode,
           onSubmitPassword: backend.authRepository.submitPassword,
+          onResetCredentials: backend.authRepository.logout,
         );
       },
     );

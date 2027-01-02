@@ -9,6 +9,7 @@ class AuthScreen extends ConsumerStatefulWidget {
   final Future<void> Function(String phone)? onSubmitPhone;
   final Future<void> Function(String code)? onSubmitCode;
   final Future<void> Function(String password)? onSubmitPassword;
+  final Future<void> Function()? onResetCredentials;
 
   const AuthScreen({
     super.key,
@@ -17,6 +18,7 @@ class AuthScreen extends ConsumerStatefulWidget {
     this.onSubmitPhone,
     this.onSubmitCode,
     this.onSubmitPassword,
+    this.onResetCredentials,
   });
 
   factory AuthScreen.forTest({AuthStep step = AuthStep.needsApiCredentials}) =>
@@ -235,6 +237,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 widget.onSubmitPhone,
                               ),
                       child: const Text('Kirim Kode OTP'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () async {
+                              setState(() {
+                                _inputError = null;
+                                _isSubmitting = true;
+                              });
+                              try {
+                                await widget.onResetCredentials?.call();
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _isSubmitting = false);
+                                }
+                              }
+                            },
+                      child: const Text('Ganti API ID / API Hash'),
                     ),
                   ] else if (step == AuthStep.needsCode) ...[
                     TextField(

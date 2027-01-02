@@ -53,6 +53,12 @@ class TdlibFfiClient implements TdlibClient {
     String dbDir,
     String encryptionKey,
   ) async {
+    _receiveIsolate?.kill(priority: Isolate.immediate);
+    _receiveIsolate = null;
+    _receivePort?.close();
+    _receivePort = null;
+    _pending.clear();
+
     _lib ??= _openLibrary();
     final createClient = _lib!
         .lookupFunction<_TdCreateClientIdNative, _TdCreateClientIdDart>(
