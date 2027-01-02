@@ -19,6 +19,7 @@ class AuthRepository {
   final TdlibClient _tdlib;
   final SecureCredsStore _credsStore;
   final String _dbDir;
+  final Future<void> Function()? _onClearLocalData;
   final _stepController = StreamController<AuthStep>.broadcast();
   AuthStep _currentStep = AuthStep.needsApiCredentials;
   StreamSubscription<Map<String, dynamic>>? _sub;
@@ -27,9 +28,11 @@ class AuthRepository {
     required TdlibClient tdlib,
     required SecureCredsStore credsStore,
     required String dbDir,
+    Future<void> Function()? onClearLocalData,
   })  : _tdlib = tdlib,
         _credsStore = credsStore,
-        _dbDir = dbDir {
+        _dbDir = dbDir,
+        _onClearLocalData = onClearLocalData {
     _sub = _tdlib.updates.listen(_handleUpdate);
   }
 
@@ -91,6 +94,9 @@ class AuthRepository {
       // Tetap bersihkan kredensial lokal walau logOut gagal/offline.
     }
     await _credsStore.clearAll();
+    if (_onClearLocalData != null) {
+      await _onClearLocalData();
+    }
     _emit(AuthStep.needsApiCredentials);
   }
 

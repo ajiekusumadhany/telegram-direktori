@@ -54,7 +54,9 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
 
   bool _hasLocalFile(DriveFile f) {
     final p = f.localPath;
-    return p != null && p.isNotEmpty && File(p).existsSync();
+    if (p == null || p.isEmpty) return false;
+    final file = File(p);
+    return file.existsSync() && file.lengthSync() > 0;
   }
 
   Future<void> _initOrDownload() async {
@@ -211,7 +213,29 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     final path = _currentFile.localPath!;
     if (_currentFile.type == DriveFileType.image) {
       return InteractiveViewer(
-        child: Image.file(File(path)),
+        child: Image.file(
+          File(path),
+          errorBuilder: (_, __, ___) => Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.broken_image_outlined,
+                  size: 48,
+                  color: DriveTheme.pdfRed,
+                ),
+                const SizedBox(height: 12),
+                const Text('Gagal memuat gambar lokal'),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _initOrDownload,
+                  child: const Text('Unduh ulang'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 

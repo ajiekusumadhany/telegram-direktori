@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
@@ -46,7 +47,11 @@ class DriveShell extends ConsumerStatefulWidget {
   ConsumerState<DriveShell> createState() => _DriveShellState();
 }
 
-class _DriveShellState extends ConsumerState<DriveShell> {
+class _DriveShellState extends ConsumerState<DriveShell>
+    with WidgetsBindingObserver {
+  static const _mediaExportChannel =
+      MethodChannel('com.telegramdrive.telegram_drive/media_export');
+
   int _selectedTab = 0;
   int? _activeFolderChatId;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -57,11 +62,34 @@ class _DriveShellState extends ConsumerState<DriveShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.backend != null) {
       Future.microtask(() {
         _syncAll(showFeedback: false);
         _loadProfile();
       });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshOfflineState();
+    }
+  }
+
+  Future<void> _refreshOfflineState() async {
+    final backend = widget.backend;
+    if (backend == null) return;
+    await backend.driveRepository.verifyOfflineFiles();
+    if (mounted) {
+      ref.read(driveRefreshTickProvider.notifier).state++;
     }
   }
 
@@ -350,6 +378,31 @@ class _DriveShellState extends ConsumerState<DriveShell> {
           await backend.driveRepository.removeOffline(file);
           ref.read(driveRefreshTickProvider.notifier).state++;
           _showMessage('Dihapus dari penyimpanan offline');
+          break;
+        case FileAction.saveToGallery:
+          _showMessage('Menyiapkan ${file.displayName} untuk Galeri...');
+          final galleryPath = await backend.driveRepository.ensureLocalFile(file);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+          await _mediaExportChannel.invokeMethod('saveToGallery', {
+            'path': galleryPath,
+            'fileName': file.displayName,
+            'mimeType': file.mimeType ??
+                (file.type == DriveFileType.video
+                    ? 'video/mp4'
+                    : 'image/jpeg'),
+          });
+          _showMessage('${file.displayName} disimpan ke Galeri');
+          break;
+        case FileAction.saveToDownloads:
+          _showMessage('Mengunduh ${file.displayName} ke Unduhan...');
+          final dlPath = await backend.driveRepository.ensureLocalFile(file);
+          ref.read(driveRefreshTickProvider.notifier).state++;
+          await _mediaExportChannel.invokeMethod('saveToDownloads', {
+            'path': dlPath,
+            'fileName': file.displayName,
+            'mimeType': file.mimeType ?? 'application/octet-stream',
+          });
+          _showMessage('${file.displayName} disimpan ke folder Unduhan');
           break;
         case FileAction.toggleStar:
           await backend.driveRepository.toggleStar(file);
@@ -763,7 +816,12 @@ class _DriveShellState extends ConsumerState<DriveShell> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedTab,
-        onDestinationSelected: (idx) => setState(() => _selectedTab = idx),
+        onDestinationSelected: (idx) {
+          setState(() => _selectedTab = idx);
+          if (idx == 2) {
+            _refreshOfflineState();
+          }
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

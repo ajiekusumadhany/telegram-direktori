@@ -243,6 +243,22 @@ class DriveRepository {
   }
 
   Future<void> downloadFile(DriveFile file) async {
+    var tdFileId = file.tdFileId;
+    if (file.messageId > 0) {
+      try {
+        final msg = await _tdlib.send({
+          '@type': 'getMessage',
+          'chat_id': file.chatId,
+          'message_id': file.messageId,
+        });
+        final fresh = TelegramMessageMapper.mapMessage(msg);
+        if (fresh != null && fresh.tdFileId > 0) {
+          tdFileId = fresh.tdFileId;
+          await _db.upsertFilesPreservingLocal([fresh]);
+        }
+      } catch (_) {}
+    }
+
     await _db.updateLocalPath(
       file.chatId,
       file.messageId,
@@ -250,14 +266,26 @@ class DriveRepository {
       TransferStatus.downloading,
       progress: 0.0,
     );
-    await _tdlib.send({
+    final res = await _tdlib.send({
       '@type': 'downloadFile',
-      'file_id': file.tdFileId,
-      'priority': 16,
+      'file_id': tdFileId,
+      'priority': 32,
       'offset': 0,
       'limit': 0,
       'synchronous': false,
     });
+    final local = res['local'] as Map<String, dynamic>?;
+    final isCompleted = (local?['is_downloading_completed'] as bool?) ?? false;
+    final path = local?['path'] as String?;
+    if (isCompleted && path != null && path.isNotEmpty && await _fileExists(path)) {
+      await _db.updateLocalPath(
+        file.chatId,
+        file.messageId,
+        path,
+        TransferStatus.completed,
+        progress: 1.0,
+      );
+    }
     await _db.logActivity(
       ActivityEvent(
         chatId: file.chatId,
@@ -267,6 +295,35 @@ class DriveRepository {
         timestamp: DateTime.now(),
       ),
     );
+  }
+
+  Future<String> ensureLocalFile(
+    DriveFile file, {
+    Duration timeout = const Duration(minutes: 5),
+  }) async {
+    final existing = file.localPath;
+    if (existing != null && existing.isNotEmpty && await _fileExists(existing)) {
+      final f = File(existing);
+      if (await f.length() > 0) return existing;
+    }
+    await downloadFile(file);
+    final deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final updated = await getFileRecord(file.chatId, file.messageId);
+      final path = updated?.localPath;
+      if (updated != null &&
+          updated.transferStatus == TransferStatus.completed &&
+          path != null &&
+          path.isNotEmpty &&
+          await _fileExists(path)) {
+        return path;
+      }
+      if (updated?.transferStatus == TransferStatus.failed) {
+        throw Exception('Gagal mengunduh file dari Telegram');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+    throw Exception('Waktu tunggu unduhan habis');
   }
 
   Future<void> removeOffline(DriveFile file) async {

@@ -264,6 +264,14 @@ class DriveDatabase {
     );
   }
 
+  Future<void> clearAllData() async {
+    await _db.transaction((txn) async {
+      await txn.delete('files');
+      await txn.delete('folders');
+      await txn.delete('activity');
+    });
+  }
+
   Future<void> logActivity(ActivityEvent event) async {
     await _db.insert('activity', {
       'chat_id': event.chatId,

@@ -6,6 +6,8 @@ enum FileAction {
   open,
   downloadOffline,
   removeOffline,
+  saveToGallery,
+  saveToDownloads,
   toggleStar,
   share,
   rename,
@@ -72,6 +74,18 @@ class FileActionsSheet extends StatelessWidget {
                   ? FileAction.removeOffline
                   : FileAction.downloadOffline,
             ),
+          ),
+          if (file.type == DriveFileType.image ||
+              file.type == DriveFileType.video)
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Simpan ke Galeri'),
+              onTap: () => onAction(FileAction.saveToGallery),
+            ),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: const Text('Simpan ke Unduhan'),
+            onTap: () => onAction(FileAction.saveToDownloads),
           ),
           ListTile(
             leading: Icon(file.isStarred ? Icons.star : Icons.star_border),

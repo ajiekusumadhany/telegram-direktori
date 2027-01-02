@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -47,6 +48,15 @@ final appBackendProvider = FutureProvider<AppBackend>((ref) async {
     tdlib: tdlib,
     credsStore: credsStore,
     dbDir: tdlibDir,
+    onClearLocalData: () async {
+      await db.clearAllData();
+      final dir = Directory(tdlibDir);
+      if (await dir.exists()) {
+        try {
+          await dir.delete(recursive: true);
+        } catch (_) {}
+      }
+    },
   );
   final driveRepo = DriveRepository(tdlib: tdlib, db: db);
 
